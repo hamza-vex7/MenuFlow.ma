@@ -1,0 +1,378 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  OWNER
+  STAFF
+  ADMIN
+}
+
+enum OrderStatus {
+  NEW
+  PREPARING
+  READY
+  COMPLETED
+  CANCELLED
+}
+
+enum SubscriptionPlan {
+  FREE
+  PRO
+  BUSINESS
+}
+
+enum SubscriptionStatus {
+  ACTIVE
+  PAST_DUE
+  CANCELLED
+  TRIALING
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  name         String
+  role         Role     @default(OWNER)
+  avatarUrl    String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  notifyNewOrders     Boolean @default(true)
+  notifyDailySummary  Boolean @default(true)
+  notifyProductAlerts Boolean @default(false)
+
+  memberships RestaurantMember[]
+  sessions    Session[]
+  resetTokens PasswordResetToken[]
+}
+
+model PasswordResetToken {
+  id        String    @id @default(cuid())
+  userId    String
+  token     String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  userId    String
+  token     String   @unique
+  expiresAt DateTime
+  userAgent String?
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Restaurant {
+  id              String   @id @default(cuid())
+  name            String
+  slug            String   @unique
+  description     String?
+  address         String?
+  city            String?
+  phone           String?
+  whatsapp        String?
+  logoUrl         String?
+  coverUrl        String?
+  primaryColor    String   @default("#E53935")
+  menuTheme       String   @default("light")
+  currency        String   @default("DH")
+  language        String   @default("fr")
+  taxRate         Float    @default(0)
+  serviceCharge   Float    @default(0)
+  onboardingDone  Boolean  @default(false)
+  isActive        Boolean  @default(true)
+  openingHours    String   @default("{}")
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  members      RestaurantMember[]
+  categories   Category[]
+  products     Product[]
+  orders       Order[]
+  customers    Customer[]
+  qrCodes      QrCode[]
+  analytics    AnalyticsEvent[]
+  subscription Subscription?
+}
+
+model RestaurantMember {
+  id           String   @id @default(cuid())
+  restaurantId String
+  userId       String
+  role         Role     @default(OWNER)
+  createdAt    DateTime @default(now())
+
+  restaurant Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([restaurantId, userId])
+}
+
+model Category {
+  id           String   @id @default(cuid())
+  restaurantId String
+  name         String
+  description  String?
+  imageUrl     String?
+  isVisible    Boolean  @default(true)
+  sortOrder    Int      @default(0)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  restaurant Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  products   Product[]
+}
+
+model Product {
+  id           String   @id @default(cuid())
+  restaurantId String
+  categoryId   String
+  name         String
+  description  String?
+  price        Float
+  imageUrl     String?
+  isAvailable  Boolean  @default(true)
+  isPopular    Boolean  @default(false)
+  isFeatured   Boolean  @default(false)
+  isVegetarian Boolean  @default(false)
+  isSpicy      Boolean  @default(false)
+  isNew        Boolean  @default(false)
+  sortOrder    Int      @default(0)
+  views        Int      @default(0)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  restaurant Restaurant      @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  category   Category       @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  images     ProductImage[]
+  extras     ProductExtra[]
+  orderItems OrderItem[]
+}
+
+model ProductExtra {
+  id        String   @id @default(cuid())
+  productId String
+  name      String
+  price     Float    @default(0)
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([productId])
+}
+
+model ProductImage {
+  id        String   @id @default(cuid())
+  productId String
+  url       String
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+}
+
+model Customer {
+  id           String   @id @default(cuid())
+  restaurantId String
+  name         String
+  phone        String?
+  totalOrders  Int      @default(0)
+  totalSpent   Float    @default(0)
+  lastOrderAt  DateTime?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  restaurant Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  orders     Order[]
+
+  @@index([restaurantId, phone])
+}
+
+model Order {
+  id           String      @id @default(cuid())
+  restaurantId String
+  customerId   String?
+  orderNumber  String
+  status       OrderStatus @default(NEW)
+  customerName String?
+  customerPhone String?
+  tableNumber  String?
+  notes        String?
+  subtotal     Float
+  total        Float
+  currency     String      @default("DH")
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+
+  restaurant Restaurant  @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  customer   Customer?   @relation(fields: [customerId], references: [id], onDelete: SetNull)
+  items      OrderItem[]
+
+  @@unique([restaurantId, orderNumber])
+  @@index([restaurantId, status])
+}
+
+model OrderItem {
+  id          String @id @default(cuid())
+  orderId     String
+  productId   String?
+  productName String
+  unitPrice   Float
+  quantity    Int
+  lineTotal   Float
+  /// JSON array of the extras chosen by the customer: [{ "name": "...", "price": 0 }]
+  extras      String?
+  notes       String?
+
+  order   Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  product Product? @relation(fields: [productId], references: [id], onDelete: SetNull)
+}
+
+model QrCode {
+  id           String   @id @default(cuid())
+  restaurantId String
+  menuUrl      String
+  logoEnabled  Boolean  @default(true)
+  brandColor   String   @default("#E53935")
+  size         Int      @default(512)
+  margin       Int      @default(2)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  restaurant Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+}
+
+model AnalyticsEvent {
+  id           String   @id @default(cuid())
+  restaurantId String
+  type         String
+  productId    String?
+  metadata     String?
+  createdAt    DateTime @default(now())
+
+  restaurant Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+
+  @@index([restaurantId, type, createdAt])
+}
+
+model Subscription {
+  id               String             @id @default(cuid())
+  restaurantId     String             @unique
+  plan             SubscriptionPlan   @default(FREE)
+  status           SubscriptionStatus @default(ACTIVE)
+  startDate        DateTime           @default(now())
+  renewalDate      DateTime?
+  /// Locked catalog price (minor units) when the restaurant activated this plan.
+  priceMinor       Int?
+  currency         String             @default("MAD")
+  billingInterval  String             @default("month")
+  stripeCustomerId String?
+  stripeSubId      String?
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
+
+  restaurant Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+}
+
+/// Catalog of sellable MenuFlow plans. Public pricing is read from here only.
+model SubscriptionPlanDef {
+  id                     String           @id @default(cuid())
+  key                    SubscriptionPlan @unique
+  slug                   String           @unique
+  name                   String
+  tagline                String           @default("")
+  description            String           @default("")
+  /// Price in minor currency units (centimes). Never store money as Float.
+  priceMinor             Int              @default(0)
+  currency               String           @default("MAD")
+  billingInterval        String           @default("month")
+  featuresJson           String           @default("[]")
+  maxProducts            Int?
+  whatsappOrdering       Boolean          @default(false)
+  analytics              Boolean          @default(false)
+  customBranding         Boolean          @default(false)
+  customerDb             Boolean          @default(false)
+  staffAccounts          Int              @default(1)
+  paymentProvider        String?
+  paymentProviderPriceId String?
+  isActive               Boolean          @default(true)
+  displayOrder           Int              @default(0)
+  createdAt              DateTime         @default(now())
+  updatedAt              DateTime         @updatedAt
+
+  audits PricingChangeLog[]
+
+  @@map("subscription_plans")
+}
+
+model PricingChangeLog {
+  id            String   @id @default(cuid())
+  planId        String
+  adminUserId   String?
+  oldPriceMinor Int?
+  newPriceMinor Int?
+  oldFeatures   String?
+  newFeatures   String?
+  snapshotJson  String?
+  createdAt     DateTime @default(now())
+
+  plan SubscriptionPlanDef @relation(fields: [planId], references: [id], onDelete: Cascade)
+
+  @@index([planId, createdAt])
+  @@index([adminUserId])
+  @@map("pricing_change_logs")
+}
+
+/// Platform-wide editable copy. Defaults live in code; DB rows override them.
+model ContentTranslation {
+  id          String   @id @default(cuid())
+  key         String
+  locale      String
+  value       String
+  draftValue  String?
+  category    String   @default("general")
+  description String   @default("")
+  format      String   @default("plain") // plain | rich
+  status      String   @default("published") // draft | published
+  isActive    Boolean  @default(true)
+  updatedBy   String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  versions ContentVersion[]
+
+  @@unique([key, locale])
+  @@index([category, locale])
+  @@index([status, isActive])
+  @@map("content_translations")
+}
+
+model ContentVersion {
+  id          String   @id @default(cuid())
+  contentId   String
+  oldValue    String?
+  newValue    String
+  changedBy   String?
+  note        String?
+  createdAt   DateTime @default(now())
+
+  content ContentTranslation @relation(fields: [contentId], references: [id], onDelete: Cascade)
+
+  @@index([contentId, createdAt])
+  @@map("content_versions")
+}

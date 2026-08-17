@@ -1,36 +1,76 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# MenuFlow
 
-## Getting Started
+SaaS menu digital pour restaurants marocains — QR code, menu public, commandes WhatsApp.
 
-First, run the development server:
+## Stack
+
+- Next.js 16 (App Router) + TypeScript + Tailwind CSS
+- Prisma + SQLite (local) / PostgreSQL-ready schema
+- Auth sessions (JWT cookie + bcrypt)
+- Recharts, QRCode, Zod, React Hook Form-ready validations
+- Local file uploads (`public/uploads`)
+
+## Quick start
 
 ```bash
+npm install
+npm run db:setup
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### Demo accounts
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Role  | Email               | Password    |
+|-------|---------------------|-------------|
+| Owner | demo@menuflow.app   | Demo1234!   |
+| Admin | admin@menuflow.app  | Admin1234!  |
 
-## Learn More
+Public menu: [http://localhost:3000/menu/le-petit-cafe](http://localhost:3000/menu/le-petit-cafe)
 
-To learn more about Next.js, take a look at the following resources:
+## Environment
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Copy `.env.example` to `.env`:
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```env
+DATABASE_URL="file:./dev.db"
+AUTH_SECRET="change-me-to-a-long-random-secret"
+NEXT_PUBLIC_APP_URL="http://localhost:3000"
+```
 
-## Deploy on Vercel
+Optional later:
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+- `STRIPE_SECRET_KEY` / `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` — live billing
+- Supabase vars — optional migration path for auth/storage
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Scripts
+
+| Script | Description |
+|--------|-------------|
+| `npm run dev` | Development server |
+| `npm run build` | Production build |
+| `npm run start` | Start production server |
+| `npm run db:push` | Apply Prisma schema |
+| `npm run db:seed` | Seed demo data |
+| `npm run db:setup` | Push + seed |
+
+## Features
+
+- Register / login / logout with protected routes
+- Restaurant onboarding wizard
+- Menu categories & products CRUD + image upload
+- Public mobile-first menu with cart & WhatsApp deep link
+- QR code generation (PNG/SVG/print/copy link)
+- Orders, customers, analytics (real DB events)
+- Subscription plans (Free / Pro / Business)
+- Admin panel (ADMIN role)
+- Dark mode (light / dark / system)
+- FR default UI (EN/AR i18n helpers ready)
+
+## Production notes
+
+- Change `AUTH_SECRET` before deploy
+- Point `DATABASE_URL` to PostgreSQL and update `provider` in `prisma/schema.prisma`
+- Set `NEXT_PUBLIC_APP_URL` to your domain (QR links depend on it)
+- Configure Stripe keys for real payments
