@@ -380,16 +380,16 @@ export async function restoreContentVersion(
   return { ok: true as const, entry: updated };
 }
 
-/** Ensure every default key exists as a published FR/EN/AR row (idempotent). */
+/** Ensure every default key exists as a published row for all locales (idempotent). */
 export async function seedContentDefaults() {
   for (const item of CONTENT_DEFAULTS) {
-    for (const locale of ["fr", "en", "ar"] as Locale[]) {
+    for (const locale of ["fr", "en", "ar", "darija"] as Locale[]) {
       await prisma.contentTranslation.upsert({
         where: { key_locale: { key: item.key, locale } },
         create: {
           key: item.key,
           locale,
-          value: item.values[locale],
+          value: item.values[locale] ?? item.values.fr,
           category: item.category,
           description: item.description,
           format: item.format ?? "plain",
@@ -401,6 +401,38 @@ export async function seedContentDefaults() {
     }
   }
   invalidateContentCache();
+}
+
+/** Completeness per locale vs CONTENT_DEFAULTS (DB published or default counts as present). */
+export async function getTranslationCompleteness() {
+  const result = {} as Record<
+    Locale,
+    { total: number; complete: number; percent: number; missing: string[] }
+  >;
+  const total = CONTENT_DEFAULTS.length;
+
+  for (const locale of ["fr", "en", "ar", "darija"] as Locale[]) {
+    const rows = await prisma.contentTranslation.findMany({
+      where: { locale, isActive: true, status: "published" },
+      select: { key: true, value: true },
+    });
+    const byKey = new Map(rows.map((r) => [r.key, r.value]));
+    const missing: string[] = [];
+    let complete = 0;
+    for (const item of CONTENT_DEFAULTS) {
+      const db = byKey.get(item.key);
+      const value = (db && db.trim()) || item.values[locale] || "";
+      if (value.trim()) complete += 1;
+      else missing.push(item.key);
+    }
+    result[locale] = {
+      total,
+      complete,
+      percent: total === 0 ? 100 : Math.round((complete / total) * 100),
+      missing,
+    };
+  }
+  return result;
 }
 
 export function exportContentRows(

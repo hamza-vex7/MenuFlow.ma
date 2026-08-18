@@ -1,6 +1,6 @@
-import type { SubscriptionPlan, SubscriptionPlanDef } from "@prisma/client";
+import type { SubscriptionPlanDef } from "@prisma/client";
 import { prisma } from "@/lib/db/prisma";
-import { DEFAULT_PLAN_CATALOG, PLAN_ORDER, type PlanKey } from "@/lib/constants";
+import { DEFAULT_PLAN_CATALOG, PLAN_ORDER, PLAN_RANK, type PlanKey } from "@/lib/constants";
 import {
   billingIntervalLabel,
   formatPrice,
@@ -13,7 +13,7 @@ import {
 
 export type PublicPlan = {
   id: string;
-  key: PlanKey;
+  key: string;
   slug: string;
   name: string;
   label: string;
@@ -26,11 +26,13 @@ export type PublicPlan = {
   priceLabel: string;
   features: string[];
   maxProducts: number | null;
+  maxCategories?: number | null;
   whatsappOrdering: boolean;
   analytics: boolean;
   customBranding: boolean;
   customerDb: boolean;
   staffAccounts: number;
+  rank: number;
   paymentProvider: string | null;
   paymentProviderPriceId: string | null;
   isActive: boolean;
@@ -48,11 +50,13 @@ export type UpdateSubscriptionPlanInput = {
   billingInterval?: string;
   features?: string[];
   maxProducts?: number | null;
+  maxCategories?: number | null;
   whatsappOrdering?: boolean;
   analytics?: boolean;
   customBranding?: boolean;
   customerDb?: boolean;
   staffAccounts?: number;
+  rank?: number;
   paymentProvider?: string | null;
   paymentProviderPriceId?: string | null;
   isActive?: boolean;
@@ -82,7 +86,7 @@ function toPublicPlan(row: SubscriptionPlanDef): PublicPlan {
   const price = minorToMajor(row.priceMinor);
   return {
     id: row.id,
-    key: row.key as PlanKey,
+    key: row.key,
     slug: row.slug,
     name: row.name,
     label: row.name,
@@ -98,11 +102,13 @@ function toPublicPlan(row: SubscriptionPlanDef): PublicPlan {
     }),
     features: parseFeatures(row.featuresJson),
     maxProducts: row.maxProducts,
+    maxCategories: (row as { maxCategories?: number | null }).maxCategories ?? null,
     whatsappOrdering: row.whatsappOrdering,
     analytics: row.analytics,
     customBranding: row.customBranding,
     customerDb: row.customerDb,
     staffAccounts: row.staffAccounts,
+    rank: row.rank,
     paymentProvider: row.paymentProvider,
     paymentProviderPriceId: row.paymentProviderPriceId,
     isActive: row.isActive,
@@ -111,11 +117,78 @@ function toPublicPlan(row: SubscriptionPlanDef): PublicPlan {
   };
 }
 
+async function syncPlanRelations(
+  planId: string,
+  input: {
+    features: string[];
+    maxProducts: number | null;
+    maxCategories: number | null;
+    staffAccounts: number;
+    priceMinor: number;
+    currency: string;
+    billingInterval: string;
+  },
+  options?: { replaceFeatures?: boolean },
+) {
+  const existingFeatures = await prisma.planFeature.count({ where: { planId } });
+  if (options?.replaceFeatures || existingFeatures === 0) {
+    if (options?.replaceFeatures) await prisma.planFeature.deleteMany({ where: { planId } });
+    if (input.features.length) {
+      await prisma.planFeature.createMany({
+        data: input.features.map((label, index) => ({
+          planId,
+          key: `feature_${index}`,
+          label,
+          included: true,
+          sortOrder: index,
+        })),
+      });
+    }
+  }
+
+  const limits: { key: string; value: number | null }[] = [
+    { key: "products", value: input.maxProducts },
+    { key: "categories", value: input.maxCategories },
+    { key: "staff", value: input.staffAccounts },
+  ];
+  for (const limit of limits) {
+    await prisma.planLimit.upsert({
+      where: { planId_key: { planId, key: limit.key } },
+      create: { planId, key: limit.key, value: limit.value },
+      update: { value: limit.value },
+    });
+  }
+
+  const current = await prisma.planPriceVersion.findFirst({
+    where: { planId, isCurrent: true },
+    orderBy: { createdAt: "desc" },
+  });
+  if (
+    !current ||
+    current.priceMinor !== input.priceMinor ||
+    current.currency !== input.currency ||
+    current.billingInterval !== input.billingInterval
+  ) {
+    if (current) {
+      await prisma.planPriceVersion.update({ where: { id: current.id }, data: { isCurrent: false } });
+    }
+    await prisma.planPriceVersion.create({
+      data: {
+        planId,
+        priceMinor: input.priceMinor,
+        currency: input.currency,
+        billingInterval: input.billingInterval,
+        isCurrent: true,
+      },
+    });
+  }
+}
+
 /** Ensures Free / Pro / Business exist with seed defaults (idempotent). */
 export async function ensureDefaultPlans() {
   for (const key of PLAN_ORDER) {
     const defaults = DEFAULT_PLAN_CATALOG[key];
-    await prisma.subscriptionPlanDef.upsert({
+    const plan = await prisma.subscriptionPlanDef.upsert({
       where: { key },
       create: {
         key,
@@ -128,15 +201,30 @@ export async function ensureDefaultPlans() {
         billingInterval: defaults.billingInterval,
         featuresJson: JSON.stringify(defaults.features),
         maxProducts: defaults.maxProducts,
+        maxCategories: defaults.maxCategories,
         whatsappOrdering: defaults.whatsappOrdering,
         analytics: defaults.analytics,
         customBranding: defaults.customBranding,
         customerDb: defaults.customerDb,
         staffAccounts: defaults.staffAccounts,
+        rank: PLAN_RANK[key],
         isActive: true,
         displayOrder: defaults.displayOrder,
       },
       update: {},
+    });
+    await syncPlanRelations(plan.id, {
+      features: defaults.features,
+      maxProducts: plan.maxProducts,
+      maxCategories: plan.maxCategories,
+      staffAccounts: plan.staffAccounts,
+      priceMinor: plan.priceMinor,
+      currency: plan.currency,
+      billingInterval: plan.billingInterval,
+    });
+    await prisma.subscription.updateMany({
+      where: { plan: plan.key, planDefId: null },
+      data: { planDefId: plan.id },
     });
   }
 }
@@ -182,12 +270,12 @@ export async function getSubscriptionPlan(
   );
 }
 
-export async function getSubscriptionPlanByKey(key: PlanKey | SubscriptionPlan) {
-  return getSubscriptionPlan(key, { activeOnly: false });
+export async function getSubscriptionPlanByKey(key: PlanKey | string) {
+  return getSubscriptionPlan(String(key), { activeOnly: false });
 }
 
 /** Snapshot fields to lock onto a restaurant subscription at signup/upgrade. */
-export async function getPlanBillingSnapshot(key: PlanKey | SubscriptionPlan) {
+export async function getPlanBillingSnapshot(key: PlanKey | string) {
   const plan = await getSubscriptionPlanByKey(key);
   if (!plan) {
     return {
@@ -309,6 +397,7 @@ export async function updateSubscriptionPlan(
         billingInterval: input.billingInterval ?? undefined,
         featuresJson: nextFeaturesJson,
         maxProducts: input.maxProducts === undefined ? undefined : input.maxProducts,
+        maxCategories: input.maxCategories === undefined ? undefined : input.maxCategories,
         whatsappOrdering: input.whatsappOrdering,
         analytics: input.analytics,
         customBranding: input.customBranding,
@@ -341,6 +430,19 @@ export async function updateSubscriptionPlan(
   });
 
   invalidatePricingCache();
+  await syncPlanRelations(
+    updated.id,
+    {
+      features: parseFeatures(updated.featuresJson),
+      maxProducts: updated.maxProducts,
+      maxCategories: updated.maxCategories,
+      staffAccounts: updated.staffAccounts,
+      priceMinor: updated.priceMinor,
+      currency: updated.currency,
+      billingInterval: updated.billingInterval,
+    },
+    { replaceFeatures: input.features !== undefined },
+  );
   return {
     ok: true as const,
     plan: toPublicPlan(updated),
@@ -363,7 +465,7 @@ export function subscriptionPriceLabel(sub: {
   priceMinor: number | null;
   currency?: string | null;
   billingInterval?: string | null;
-  plan: PlanKey | SubscriptionPlan;
+  plan: PlanKey | string;
 }, catalogFallback?: PublicPlan | null) {
   const currency = sub.currency ?? catalogFallback?.currency ?? "MAD";
   const interval = sub.billingInterval ?? catalogFallback?.billingInterval ?? "month";
@@ -429,3 +531,70 @@ export function plansToLegacyMap(plans: PublicPlan[]) {
 }
 
 export { formatPrice, formatPriceFromMinor, billingIntervalLabel, minorToMajor, majorToMinor };
+
+export async function createSubscriptionPlan(
+  input: UpdateSubscriptionPlanInput & { key?: string; name: string; slug: string },
+  adminUserId?: string | null,
+) {
+  const errors = validatePlanUpdate(input);
+  if (!input.name?.trim()) errors.push("Le nom du plan est requis.");
+  if (!input.slug?.trim()) errors.push("Le slug est requis.");
+  if (errors.length) return { ok: false as const, errors };
+
+  const slug = input.slug.trim().toLowerCase();
+  const key = (input.key || slug).toUpperCase().replace(/[^A-Z0-9]+/g, "_");
+  const clash = await prisma.subscriptionPlanDef.findFirst({
+    where: { OR: [{ key }, { slug }] },
+  });
+  if (clash) return { ok: false as const, errors: ["Ce slug ou cette clé existe déjà."] };
+
+  const priceMinor = majorToMinor(input.price ?? 0);
+  const features = (input.features ?? []).map((f) => f.trim()).filter(Boolean);
+  const plan = await prisma.subscriptionPlanDef.create({
+    data: {
+      key,
+      slug,
+      name: input.name.trim(),
+      tagline: input.tagline ?? "",
+      description: input.description ?? "",
+      priceMinor,
+      currency: (input.currency ?? "MAD").toUpperCase(),
+      billingInterval: input.billingInterval ?? "month",
+      featuresJson: JSON.stringify(features),
+      maxProducts: input.maxProducts === undefined ? null : input.maxProducts,
+      maxCategories: input.maxCategories === undefined ? null : input.maxCategories,
+      whatsappOrdering: input.whatsappOrdering ?? false,
+      analytics: input.analytics ?? false,
+      customBranding: input.customBranding ?? false,
+      customerDb: input.customerDb ?? false,
+      staffAccounts: input.staffAccounts ?? 1,
+      rank: input.displayOrder ?? 0,
+      isActive: input.isActive ?? true,
+      displayOrder: input.displayOrder ?? 99,
+    },
+  });
+  await syncPlanRelations(
+    plan.id,
+    {
+      features,
+      maxProducts: plan.maxProducts,
+      maxCategories: plan.maxCategories,
+      staffAccounts: plan.staffAccounts,
+      priceMinor: plan.priceMinor,
+      currency: plan.currency,
+      billingInterval: plan.billingInterval,
+    },
+    { replaceFeatures: true },
+  );
+  await prisma.pricingChangeLog.create({
+    data: {
+      planId: plan.id,
+      adminUserId: adminUserId ?? null,
+      oldPriceMinor: null,
+      newPriceMinor: plan.priceMinor,
+      snapshotJson: JSON.stringify({ created: toPublicPlan(plan) }),
+    },
+  });
+  invalidatePricingCache();
+  return { ok: true as const, plan: toPublicPlan(plan) };
+}

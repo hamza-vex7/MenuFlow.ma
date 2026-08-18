@@ -1,9 +1,9 @@
 export const ORDER_STATUS = {
-  NEW: { label: "Nouveau", badge: "bg-red-50 text-[#E53935] dark:bg-red-950/40 dark:text-red-300" },
-  PREPARING: { label: "En préparation", badge: "bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300" },
-  READY: { label: "Prête", badge: "bg-sky-50 text-sky-700 dark:bg-sky-950/40 dark:text-sky-300" },
-  COMPLETED: { label: "Terminée", badge: "bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300" },
-  CANCELLED: { label: "Annulée", badge: "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300" },
+  NEW: { label: "Nouveau", badge: "bg-warning-bg text-[var(--mf-status-pending)]" },
+  PREPARING: { label: "En préparation", badge: "bg-info-bg text-[var(--mf-status-processing)]" },
+  READY: { label: "Prête", badge: "bg-info-bg text-info" },
+  COMPLETED: { label: "Terminée", badge: "bg-success-bg text-[var(--mf-status-completed)]" },
+  CANCELLED: { label: "Annulée", badge: "bg-danger-bg text-[var(--mf-status-cancelled)]" },
 } as const;
 
 export type OrderStatusKey = keyof typeof ORDER_STATUS;
@@ -20,16 +20,32 @@ export const ORDER_TABS = [
   { value: "CANCELLED", label: "Annulées" },
 ];
 
-export function relativeTime(date: string | Date) {
+export function relativeTime(
+  date: string | Date,
+  t?: (key: string, vars?: Record<string, string | number>) => string,
+) {
   const value = typeof date === "string" ? new Date(date) : date;
   const minutes = Math.round((Date.now() - value.getTime()) / 60000);
-  if (minutes < 1) return "à l'instant";
-  if (minutes < 60) return `il y a ${minutes} min`;
+  const translate =
+    t ??
+    ((key: string, vars?: Record<string, string | number>) => {
+      const fr: Record<string, string> = {
+        "time.justNow": "à l'instant",
+        "time.minutesAgo": `il y a ${vars?.count ?? 0} min`,
+        "time.hoursAgo": `il y a ${vars?.count ?? 0} h`,
+        "time.yesterday": "hier",
+        "time.daysAgo": `il y a ${vars?.count ?? 0} j`,
+      };
+      return fr[key] ?? key;
+    });
+
+  if (minutes < 1) return translate("time.justNow");
+  if (minutes < 60) return translate("time.minutesAgo", { count: minutes });
   const hours = Math.round(minutes / 60);
-  if (hours < 24) return `il y a ${hours} h`;
+  if (hours < 24) return translate("time.hoursAgo", { count: hours });
   const days = Math.round(hours / 24);
-  if (days === 1) return "hier";
-  return `il y a ${days} j`;
+  if (days === 1) return translate("time.yesterday");
+  return translate("time.daysAgo", { count: days });
 }
 
 export function summarizeItems(items: { quantity: number; productName: string }[]) {

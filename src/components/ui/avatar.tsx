@@ -19,7 +19,7 @@ export function Avatar({
   return (
     <div
       className={cn(
-        "flex h-9 w-9 items-center justify-center overflow-hidden rounded-full bg-slate-200 text-xs font-semibold text-slate-700 dark:bg-slate-700 dark:text-slate-100",
+        "flex h-9 w-9 items-center justify-center overflow-hidden rounded-full bg-surface-hover text-xs font-semibold text-secondary-text",
         className,
       )}
     >

@@ -75,6 +75,9 @@ export default function AdminContentPage() {
     date: "16 août 2026",
   });
 
+  const [missingOnly, setMissingOnly] = useState(false);
+  const [completeness, setCompleteness] = useState<Record<Locale, { percent: number; complete: number; total: number; missing: string[] }> | null>(null);
+
   const load = useCallback(async () => {
     try {
       const params = new URLSearchParams({
@@ -102,15 +105,41 @@ export default function AdminContentPage() {
   }, [load]);
 
   useEffect(() => {
+    void fetch("/api/admin/content?view=completeness")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (data?.completeness) setCompleteness(data.completeness);
+      })
+      .catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const loc = params.get("locale");
+      if (loc && loc in LOCALE_LABELS) setLocale(loc as Locale);
+      if (params.get("missing") === "1") setMissingOnly(true);
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  useEffect(() => {
     setPage(0);
-  }, [locale, category, status, q]);
+  }, [locale, category, status, q, missingOnly]);
+
+  const filteredEntries = useMemo(() => {
+    if (!entries) return [];
+    if (!missingOnly) return entries;
+    const missing = new Set(completeness?.[locale]?.missing ?? []);
+    return entries.filter((e) => e.source === "default" || missing.has(e.key) || !e.value.trim());
+  }, [entries, missingOnly, completeness, locale]);
 
   const pageEntries = useMemo(() => {
-    if (!entries) return [];
-    return entries.slice(page * PAGE_SIZE, page * PAGE_SIZE + PAGE_SIZE);
-  }, [entries, page]);
+    return filteredEntries.slice(page * PAGE_SIZE, page * PAGE_SIZE + PAGE_SIZE);
+  }, [filteredEntries, page]);
 
-  const pageCount = Math.max(1, Math.ceil((entries?.length ?? 0) / PAGE_SIZE));
+  const pageCount = Math.max(1, Math.ceil(filteredEntries.length / PAGE_SIZE));
 
   async function logout() {
     await fetch("/api/auth/logout", { method: "POST" });
@@ -269,23 +298,23 @@ export default function AdminContentPage() {
     : "";
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] dark:bg-slate-950">
-      <header className="bg-[#0F172A] px-5 py-4 text-white sm:px-8">
+    <div className="min-h-screen bg-background">
+      <header className="bg-sidebar px-5 py-4 text-white sm:px-8">
         <div className="mx-auto flex max-w-[1400px] items-center gap-3">
           <LogoMark className="h-8 w-8" />
           <span className="font-semibold">
-            MenuFlow <span className="text-slate-400">Admin</span>
+            MenuFlow <span className="text-muted">Admin</span>
           </span>
           <div className="ml-auto flex flex-wrap items-center gap-2">
             <Link href="/admin">
-              <Button variant="ghost" className="text-slate-300 hover:bg-white/10 hover:text-white">
+              <Button variant="ghost" className="text-disabled hover:bg-card/10 hover:text-white">
                 <ArrowLeft className="h-4 w-4" />
                 Admin
               </Button>
             </Link>
             <Button
               variant="ghost"
-              className="text-slate-300 hover:bg-white/10 hover:text-white"
+              className="text-disabled hover:bg-card/10 hover:text-white"
               onClick={() => void logout()}
             >
               <LogOut className="h-4 w-4" />
@@ -298,12 +327,32 @@ export default function AdminContentPage() {
       <main className="mx-auto max-w-[1400px] space-y-5 p-5 sm:p-8">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+            <h1 className="text-2xl font-bold tracking-tight text-heading">
               Content Management
             </h1>
-            <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+            <p className="mt-1 text-sm text-muted">
               Manage all application text and translations.
             </p>
+            {completeness ? (
+              <div className="mt-3 flex flex-wrap gap-2 text-xs">
+                {(Object.keys(LOCALE_LABELS) as Locale[]).map((code) => {
+                  const stats = completeness[code];
+                  if (!stats) return null;
+                  return (
+                    <button
+                      key={code}
+                      type="button"
+                      onClick={() => setLocale(code)}
+                      className={`rounded-full border px-2.5 py-1 ${
+                        locale === code ? "border-primary bg-primary/10 text-primary" : "border-line text-muted"
+                      }`}
+                    >
+                      {LOCALE_LABELS[code]} {stats.percent >= 100 ? "✓" : `${stats.percent}%`}
+                    </button>
+                  );
+                })}
+              </div>
+            ) : null}
           </div>
           <div className="flex flex-wrap gap-2">
             <a href={`/api/admin/content?locale=${locale}&format=json`}>
@@ -319,7 +368,7 @@ export default function AdminContentPage() {
               </Button>
             </a>
             <label className="inline-flex cursor-pointer">
-              <span className="inline-flex h-10 items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 text-sm font-medium dark:border-slate-700 dark:bg-slate-900">
+              <span className="inline-flex h-10 items-center gap-2 rounded-token border border-line bg-card px-4 text-sm font-medium">
                 <Upload className="h-4 w-4" />
                 Import
               </span>
@@ -340,20 +389,20 @@ export default function AdminContentPage() {
           </div>
         </div>
 
-        <div className="grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900 sm:grid-cols-4">
+        <div className="grid gap-3 rounded-card border border-line bg-card p-4 sm:grid-cols-4">
           <label className="relative block sm:col-span-2">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
             <input
               value={q}
               onChange={(e) => setQ(e.target.value)}
               placeholder="Search content..."
-              className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 pl-9 pr-3 text-sm dark:border-slate-700 dark:bg-slate-950"
+              className="h-10 w-full rounded-token border border-line bg-surface pl-9 pr-3 text-sm"
             />
           </label>
           <select
             value={locale}
             onChange={(e) => setLocale(e.target.value as Locale)}
-            className="h-10 rounded-xl border border-slate-200 bg-white px-3 text-sm dark:border-slate-700 dark:bg-slate-950"
+            className="h-10 rounded-token border border-line bg-card px-3 text-sm"
           >
             {(Object.keys(LOCALE_LABELS) as Locale[]).map((code) => (
               <option key={code} value={code}>
@@ -364,7 +413,7 @@ export default function AdminContentPage() {
           <select
             value={category}
             onChange={(e) => setCategory(e.target.value)}
-            className="h-10 rounded-xl border border-slate-200 bg-white px-3 text-sm dark:border-slate-700 dark:bg-slate-950"
+            className="h-10 rounded-token border border-line bg-card px-3 text-sm"
           >
             <option value="all">All categories</option>
             {CONTENT_CATEGORIES.map((c) => (
@@ -376,22 +425,31 @@ export default function AdminContentPage() {
           <select
             value={status}
             onChange={(e) => setStatus(e.target.value)}
-            className="h-10 rounded-xl border border-slate-200 bg-white px-3 text-sm dark:border-slate-700 dark:bg-slate-950 sm:col-span-1"
+            className="h-10 rounded-token border border-line bg-card px-3 text-sm sm:col-span-1"
           >
             <option value="all">All status</option>
             <option value="published">Published</option>
             <option value="draft">Draft</option>
           </select>
         </div>
+        <label className="inline-flex items-center gap-2 text-sm text-secondary-text">
+          <input
+            type="checkbox"
+            checked={missingOnly}
+            onChange={(e) => setMissingOnly(e.target.checked)}
+            className="h-4 w-4 rounded border-line"
+          />
+          Show unpublished / missing translations
+        </label>
 
         {bulkMode ? (
           <Section title="Édition groupée">
             <div className="space-y-3">
               {(entries ?? []).slice(0, 40).map((entry) => (
                 <label key={entry.key} className="block text-sm">
-                  <span className="mb-1 block font-mono text-xs text-slate-500">{entry.key}</span>
+                  <span className="mb-1 block font-mono text-xs text-muted">{entry.key}</span>
                   <textarea
-                    className="min-h-[64px] w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950"
+                    className="min-h-[64px] w-full rounded-token border border-line bg-card px-3 py-2 text-sm"
                     value={bulkDraft[entry.key] ?? entry.value}
                     onChange={(e) =>
                       setBulkDraft((prev) => ({ ...prev, [entry.key]: e.target.value }))
@@ -410,32 +468,32 @@ export default function AdminContentPage() {
         {!entries ? (
           <div className="space-y-3">
             {[0, 1, 2, 3].map((i) => (
-              <Skeleton key={i} className="h-28 rounded-2xl" />
+              <Skeleton key={i} className="h-28 rounded-card" />
             ))}
           </div>
         ) : (
           <div className="space-y-3">
-            <p className="text-sm text-slate-500">
-              {entries.length} résultat(s) · page {page + 1}/{pageCount}
+            <p className="text-sm text-muted">
+              {filteredEntries.length} résultat(s) · page {page + 1}/{pageCount}
             </p>
             {pageEntries.map((entry) => (
               <article
                 key={entry.key}
-                className="rounded-2xl border border-slate-200 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] dark:border-slate-800 dark:bg-slate-900"
+                className="rounded-card border border-line bg-card p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)]"
               >
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0 flex-1">
-                    <p className="text-xs font-medium uppercase tracking-wide text-slate-400">
+                    <p className="text-xs font-medium uppercase tracking-wide text-muted">
                       {entry.category}
                       {entry.status === "draft" ? " · Draft" : ""}
                       {entry.source === "default" ? " · default" : ""}
                     </p>
-                    <p className="mt-1 font-mono text-sm text-[#E53935]">{entry.key}</p>
-                    <p className="mt-2 whitespace-pre-wrap text-slate-800 dark:text-slate-100">
+                    <p className="mt-1 font-mono text-sm text-primary">{entry.key}</p>
+                    <p className="mt-2 whitespace-pre-wrap text-heading">
                       {entry.value}
                     </p>
                     {entry.description ? (
-                      <p className="mt-1 text-xs text-slate-400">{entry.description}</p>
+                      <p className="mt-1 text-xs text-muted">{entry.description}</p>
                     ) : null}
                   </div>
                   <Button variant="outline" onClick={() => void openEdit(entry)}>
@@ -464,15 +522,15 @@ export default function AdminContentPage() {
 
       {editing ? (
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/50 p-4 sm:items-center">
-          <div className="max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white p-5 shadow-xl dark:bg-slate-900">
+          <div className="max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-card bg-card p-5 shadow-xl">
             <div className="flex items-start justify-between gap-3">
               <div>
-                <h2 className="text-lg font-bold text-slate-900 dark:text-white">Edit Content</h2>
-                <p className="mt-1 font-mono text-xs text-slate-500">{editing.key}</p>
+                <h2 className="text-lg font-bold text-heading">Edit Content</h2>
+                <p className="mt-1 font-mono text-xs text-muted">{editing.key}</p>
               </div>
               <button
                 type="button"
-                className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100"
+                className="rounded-lg p-1.5 text-muted hover:bg-surface"
                 onClick={() => setEditing(null)}
               >
                 <X className="h-4 w-4" />
@@ -480,28 +538,28 @@ export default function AdminContentPage() {
             </div>
 
             <div className="mt-4 grid gap-3 sm:grid-cols-2">
-              <p className="text-sm text-slate-500">
-                Category: <span className="font-medium text-slate-800">{editing.category}</span>
+              <p className="text-sm text-muted">
+                Category: <span className="font-medium text-heading">{editing.category}</span>
               </p>
-              <p className="text-sm text-slate-500">
-                Language: <span className="font-medium text-slate-800">{LOCALE_LABELS[locale]}</span>
+              <p className="text-sm text-muted">
+                Language: <span className="font-medium text-heading">{LOCALE_LABELS[locale]}</span>
               </p>
             </div>
 
             <label className="mt-4 block text-sm">
-              <span className="mb-1 block font-medium text-slate-700 dark:text-slate-200">Text</span>
+              <span className="mb-1 block font-medium text-secondary-text">Text</span>
               <textarea
-                className="min-h-[140px] w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950"
+                className="min-h-[140px] w-full rounded-token border border-line bg-card px-3 py-2 text-sm"
                 value={editValue}
                 onChange={(e) => setEditValue(e.target.value)}
               />
             </label>
 
             {editing.variables.length ? (
-              <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+              <div className="mt-3 rounded-token border border-warning/30 bg-warning-bg px-3 py-2 text-sm text-amber-900">
                 Variables:{" "}
                 {editing.variables.map((v) => (
-                  <code key={v} className="mr-2 rounded bg-white px-1.5 py-0.5 text-xs">
+                  <code key={v} className="mr-2 rounded bg-card px-1.5 py-0.5 text-xs">
                     {`{${v}}`}
                   </code>
                 ))}
@@ -519,7 +577,7 @@ export default function AdminContentPage() {
                   />
                 ))}
               </div>
-              <div className="mt-3 rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm dark:border-slate-700 dark:bg-slate-950">
+              <div className="mt-3 rounded-token border border-line bg-surface p-3 text-sm">
                 {editing.format === "rich" ? (
                   <div dangerouslySetInnerHTML={{ __html: previewText }} />
                 ) : (
@@ -529,7 +587,7 @@ export default function AdminContentPage() {
             </Section>
 
             {error ? (
-              <p className="mt-3 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+              <p className="mt-3 rounded-token border border-danger/30 bg-danger-bg px-3 py-2 text-sm text-danger">
                 {error}
                 {confirmMissing ? (
                   <button
@@ -545,18 +603,18 @@ export default function AdminContentPage() {
 
             {history.length ? (
               <div className="mt-4 space-y-2">
-                <p className="flex items-center gap-2 text-sm font-medium text-slate-700">
+                <p className="flex items-center gap-2 text-sm font-medium text-secondary-text">
                   <History className="h-4 w-4" /> History
                 </p>
                 {history.slice(0, 8).map((row) => (
                   <div
                     key={row.id}
-                    className="rounded-xl border border-slate-100 px-3 py-2 text-sm dark:border-slate-800"
+                    className="rounded-token border border-divider px-3 py-2 text-sm"
                   >
-                    <p className="text-xs text-slate-400">
+                    <p className="text-xs text-muted">
                       {new Date(row.createdAt).toLocaleString("fr-FR")} · {row.note || "update"}
                     </p>
-                    <p className="mt-1 line-clamp-2 text-slate-600">{row.newValue}</p>
+                    <p className="mt-1 line-clamp-2 text-secondary-text">{row.newValue}</p>
                     <Button
                       size="sm"
                       variant="outline"

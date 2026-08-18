@@ -115,8 +115,8 @@ export default function RestaurantPage() {
     return (
       <div className="space-y-5">
         <Skeleton className="h-12 w-72" />
-        <Skeleton className="h-72 rounded-2xl" />
-        <Skeleton className="h-72 rounded-2xl" />
+        <Skeleton className="h-72 rounded-card" />
+        <Skeleton className="h-72 rounded-card" />
       </div>
     );
   }
@@ -178,7 +178,7 @@ export default function RestaurantPage() {
           />
 
           <div className="space-y-1.5">
-            <label htmlFor="brand-color" className="text-sm font-medium text-slate-700 dark:text-slate-200">
+            <label htmlFor="brand-color" className="text-sm font-medium text-secondary-text">
               Couleur principale
             </label>
             <div className="flex items-center gap-2">
@@ -187,9 +187,9 @@ export default function RestaurantPage() {
                 type="color"
                 value={form.primaryColor}
                 onChange={(e) => set("primaryColor", e.target.value)}
-                className="h-11 w-16 cursor-pointer rounded-xl border border-slate-200 bg-white dark:border-slate-800"
+                className="h-11 w-16 cursor-pointer rounded-token border border-line bg-card"
               />
-              <span className="text-sm text-slate-500">{form.primaryColor.toUpperCase()}</span>
+              <span className="text-sm text-muted">{form.primaryColor.toUpperCase()}</span>
             </div>
           </div>
 
@@ -251,9 +251,9 @@ export default function RestaurantPage() {
         </div>
       </Section>
 
-      <div className="fixed inset-x-0 bottom-0 border-t border-slate-200 bg-white/95 p-3 backdrop-blur dark:border-slate-800 dark:bg-slate-950/95 lg:pl-64">
+      <div className="fixed inset-x-0 bottom-0 border-t border-line bg-card/95 p-3 backdrop-blur lg:pl-64">
         <div className="mx-auto flex max-w-[1400px] items-center justify-end gap-3 px-1 sm:px-4">
-          <span className="mr-auto hidden text-sm text-slate-500 sm:block">
+          <span className="mr-auto hidden text-sm text-muted sm:block">
             Les changements sont visibles immédiatement sur votre menu public.
           </span>
           <Button variant="outline" onClick={() => void load()} disabled={saving}>

@@ -12,13 +12,13 @@ function majorToMinor(major: number) {
 
 async function seedContent() {
   for (const item of CONTENT_DEFAULTS) {
-    for (const locale of ["fr", "en", "ar"] as Locale[]) {
+    for (const locale of ["fr", "en", "ar", "darija"] as Locale[]) {
       await prisma.contentTranslation.upsert({
         where: { key_locale: { key: item.key, locale } },
         create: {
           key: item.key,
           locale,
-          value: item.values[locale],
+          value: item.values[locale] ?? item.values.fr,
           category: item.category,
           description: item.description,
           format: item.format ?? "plain",
@@ -47,11 +47,13 @@ async function seedSubscriptionPlans() {
         billingInterval: defaults.billingInterval,
         featuresJson: JSON.stringify(defaults.features),
         maxProducts: defaults.maxProducts,
+        maxCategories: defaults.maxCategories,
         whatsappOrdering: defaults.whatsappOrdering,
         analytics: defaults.analytics,
         customBranding: defaults.customBranding,
         customerDb: defaults.customerDb,
         staffAccounts: defaults.staffAccounts,
+        rank: key === "BUSINESS" ? 2 : key === "PRO" ? 1 : 0,
         isActive: true,
         displayOrder: defaults.displayOrder,
       },
@@ -64,6 +66,7 @@ async function seedSubscriptionPlans() {
         billingInterval: defaults.billingInterval,
         featuresJson: JSON.stringify(defaults.features),
         maxProducts: defaults.maxProducts,
+        maxCategories: defaults.maxCategories,
         whatsappOrdering: defaults.whatsappOrdering,
         analytics: defaults.analytics,
         customBranding: defaults.customBranding,
@@ -270,6 +273,15 @@ const MENU: { name: string; description: string; imageUrl: string; products: Pro
 
 async function resetDatabase() {
   await prisma.$transaction([
+    prisma.adminAuditLog.deleteMany(),
+    prisma.themeVersion.deleteMany(),
+    prisma.theme.deleteMany(),
+    prisma.configurationVersion.deleteMany(),
+    prisma.platformAnnouncement.deleteMany(),
+    prisma.dashboardWidget.deleteMany(),
+    prisma.navigationItem.deleteMany(),
+    prisma.featureFlag.deleteMany(),
+    prisma.platformSetting.deleteMany(),
     prisma.contentVersion.deleteMany(),
     prisma.contentTranslation.deleteMany(),
     prisma.pricingChangeLog.deleteMany(),
@@ -303,6 +315,10 @@ async function main() {
   await resetDatabase();
   await seedContent();
   await seedSubscriptionPlans();
+  const { ensurePlatformDefaults } = await import("../src/services/platform-config");
+  await ensurePlatformDefaults();
+  const { ensureThemeDefaults } = await import("../src/services/theme");
+  await ensureThemeDefaults();
 
   const [owner, admin, secondOwner] = await Promise.all([
     prisma.user.create({

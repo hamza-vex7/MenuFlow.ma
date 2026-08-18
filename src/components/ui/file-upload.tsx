@@ -59,13 +59,13 @@ export function FileUpload({
 
   return (
     <div className={cn("space-y-2", className)}>
-      <p className="text-sm font-medium text-slate-700 dark:text-slate-200">{label}</p>
+      <p className="text-sm font-medium text-secondary-text">{label}</p>
 
       {value ? (
-        <div className={cn("relative overflow-hidden rounded-xl border border-slate-200 dark:border-slate-800", aspect)}>
+        <div className={cn("relative overflow-hidden rounded-token border border-line", aspect)}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={value} alt="Aperçu de l'image" className="h-full w-full object-cover" />
-          <div className="absolute right-2 top-2 flex gap-1.5">
+          <div className="absolute end-2 top-2 flex gap-1.5">
             <Button
               type="button"
               size="icon"
@@ -104,25 +104,23 @@ export function FileUpload({
           }}
           disabled={uploading}
           className={cn(
-            "flex w-full flex-col items-center justify-center gap-2 rounded-xl border border-dashed text-sm transition-colors",
+            "flex w-full flex-col items-center justify-center gap-2 rounded-token border border-dashed text-sm transition-colors",
             aspect,
             dragging
-              ? "border-[#E53935] bg-red-50/60 dark:bg-red-950/20"
-              : "border-slate-300 bg-slate-50 hover:border-[#E53935]/60 hover:bg-red-50/40 dark:border-slate-700 dark:bg-slate-900/60",
+              ? "border-primary bg-primary/10"
+              : "border-line-hover bg-surface hover:border-primary/60 hover:bg-primary/5",
           )}
         >
           {uploading ? (
             <>
-              <Loader2 className="h-5 w-5 animate-spin text-[#E53935]" />
-              <span className="text-slate-500">Téléversement...</span>
+              <Loader2 className="h-5 w-5 animate-spin text-primary" />
+              <span className="text-muted">Téléversement...</span>
             </>
           ) : (
             <>
-              <ImagePlus className="h-5 w-5 text-slate-400" />
-              <span className="font-medium text-slate-600 dark:text-slate-300">
-                Glissez une image ou cliquez
-              </span>
-              <span className="text-xs text-slate-400">{hint}</span>
+              <ImagePlus className="h-5 w-5 text-muted" />
+              <span className="font-medium text-secondary-text">Glissez une image ou cliquez</span>
+              <span className="text-xs text-muted">{hint}</span>
             </>
           )}
         </button>

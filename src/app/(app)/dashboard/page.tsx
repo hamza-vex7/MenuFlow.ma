@@ -66,7 +66,7 @@ export default function DashboardPage() {
         title={
           <span className="flex items-center gap-2">
             {t("dashboard.welcome.title", {
-              restaurantName: data?.restaurant.name || "votre restaurant",
+              restaurantName: data?.restaurant.name || t("general.yourRestaurant"),
             })}{" "}
             <span aria-hidden>👋</span>
           </span>
@@ -78,7 +78,7 @@ export default function DashboardPage() {
             <a
               href="/api/export?type=orders"
               download
-              className="inline-flex h-10 items-center gap-2 rounded-xl bg-[#E53935] px-4 text-sm font-medium text-white shadow-sm transition-colors hover:bg-[#c62828] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E53935]/40"
+              className="inline-flex h-10 items-center gap-2 rounded-token bg-primary px-4 text-sm font-medium text-white shadow-sm transition-colors hover:bg-primary-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus/40"
             >
               <Download className="h-4 w-4" />
               {t("buttons.export")}
@@ -113,7 +113,7 @@ export default function DashboardPage() {
               value={data.stats.products.value}
               change={data.stats.products.change}
               changeSuffix=""
-              changeLabel="sur la période"
+              changeLabel={t("dashboard.stats.periodLabel")}
               icon={Package}
               tone="amber"
             />
@@ -128,9 +128,9 @@ export default function DashboardPage() {
           </div>
 
           <div className="grid gap-5 lg:grid-cols-3">
-            <section className="min-w-0 rounded-2xl border border-slate-200 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] lg:col-span-2 dark:border-slate-800 dark:bg-slate-900">
+            <section className="min-w-0 rounded-card border border-line bg-card p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] lg:col-span-2">
               <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-                <h2 className="text-base font-semibold text-slate-900 dark:text-white">
+                <h2 className="text-base font-semibold text-heading">
                   {t("dashboard.scans.title")}
                 </h2>
                 <RangePicker value={range} onChange={setRange} showDates={false} />
@@ -147,12 +147,12 @@ export default function DashboardPage() {
               )}
             </section>
 
-            <section className="min-w-0 rounded-2xl border border-slate-200 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] dark:border-slate-800 dark:bg-slate-900">
+            <section className="min-w-0 rounded-card border border-line bg-card p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
               <div className="mb-4 flex items-center justify-between gap-3">
-                <h2 className="text-base font-semibold text-slate-900 dark:text-white">
+                <h2 className="text-base font-semibold text-heading">
                   {t("dashboard.topProducts.title")}
                 </h2>
-                <Link href="/analytics" className="text-sm font-medium text-[#E53935] hover:underline">
+                <Link href="/analytics" className="text-sm font-medium text-primary hover:underline">
                   {t("buttons.viewAll")}
                 </Link>
               </div>
@@ -166,19 +166,19 @@ export default function DashboardPage() {
                         <img
                           src={product.imageUrl}
                           alt={product.name}
-                          className="h-10 w-10 shrink-0 rounded-xl object-cover"
+                          className="h-10 w-10 shrink-0 rounded-token object-cover"
                         />
                       ) : (
-                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-400 dark:bg-slate-800">
+                        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-token bg-surface text-muted">
                           <UtensilsCrossed className="h-4 w-4" />
                         </span>
                       )}
                       <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-medium text-slate-900 dark:text-white">{product.name}</p>
-                        <p className="text-xs text-slate-400">{product.orders} commandes</p>
+                        <p className="truncate text-sm font-medium text-heading">{product.name}</p>
+                        <p className="text-xs text-muted">{t("dashboard.topProducts.ordersCount", { count: product.orders })}</p>
                       </div>
-                      <span className="shrink-0 text-sm text-slate-500 dark:text-slate-400">
-                        {product.views} vues
+                      <span className="shrink-0 text-sm text-muted">
+                        {t("dashboard.topProducts.viewsCount", { count: product.views })}
                       </span>
                     </li>
                   ))}
@@ -195,37 +195,39 @@ export default function DashboardPage() {
           </div>
 
           <div className="grid gap-5 lg:grid-cols-2">
-            <section className="flex min-w-0 flex-col rounded-2xl border border-slate-200 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)] dark:border-slate-800 dark:bg-slate-900">
+            <section className="flex min-w-0 flex-col rounded-card border border-line bg-card shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
               <div className="flex items-center justify-between gap-3 p-5 pb-3">
-                <h2 className="text-base font-semibold text-slate-900 dark:text-white">
+                <h2 className="text-base font-semibold text-heading">
                   {t("dashboard.recentOrders.title")}
                 </h2>
               </div>
 
               {data.recentOrders.length ? (
                 <>
-                  <ul className="flex-1 divide-y divide-slate-100 dark:divide-slate-800">
+                  <ul className="flex-1 divide-y divide-divider">
                     {data.recentOrders.slice(0, 4).map((order) => {
                       const status = orderStatus(order.status);
                       return (
                         <li key={order.id} className="flex items-center gap-3 px-5 py-3">
-                          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-300">
+                          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-token bg-surface text-muted">
                             <Receipt className="h-4 w-4" />
                           </span>
-                          <span className="w-16 shrink-0 text-sm font-semibold text-slate-900 dark:text-white">
+                          <span className="w-16 shrink-0 text-sm font-semibold text-heading">
                             #{order.orderNumber.replace(/^MF-/, "")}
                           </span>
                           <div className="min-w-0 flex-1">
-                            <p className="truncate text-sm font-medium text-slate-900 dark:text-white">
-                              {order.tableNumber ? `Table ${order.tableNumber}` : order.customerName || "Client"}
+                            <p className="truncate text-sm font-medium text-heading">
+                              {order.tableNumber
+                                ? t("general.tableWithNumber", { number: order.tableNumber })
+                                : order.customerName || t("general.customer")}
                             </p>
-                            <p className="truncate text-xs text-slate-400">{summarizeItems(order.items)}</p>
+                            <p className="truncate text-xs text-muted">{summarizeItems(order.items)}</p>
                           </div>
-                          <div className="hidden shrink-0 text-right sm:block">
-                            <p className="text-sm font-semibold text-slate-900 dark:text-white">
+                          <div className="hidden shrink-0 text-end sm:block">
+                            <p className="text-sm font-semibold text-heading">
                               {formatCurrency(order.total, order.currency)}
                             </p>
-                            <p className="text-xs text-slate-400">{relativeTime(order.createdAt)}</p>
+                            <p className="text-xs text-muted">{relativeTime(order.createdAt, t)}</p>
                           </div>
                           <span className={`shrink-0 rounded-lg px-2 py-1 text-xs font-medium ${status.badge}`}>
                             {status.label}
@@ -235,8 +237,8 @@ export default function DashboardPage() {
                               href={order.whatsappUrl}
                               target="_blank"
                               rel="noopener noreferrer"
-                              aria-label={`Contacter le client de la commande ${order.orderNumber} sur WhatsApp`}
-                              className="hidden h-8 w-8 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-emerald-600 hover:bg-emerald-100 sm:flex dark:bg-emerald-950/40"
+                              aria-label={t("dashboard.whatsappContact", { orderNumber: order.orderNumber })}
+                              className="hidden h-8 w-8 shrink-0 items-center justify-center rounded-full bg-success-bg text-success hover:bg-success-bg sm:flex"
                             >
                               <MessageCircle className="h-4 w-4" />
                             </a>
@@ -245,12 +247,12 @@ export default function DashboardPage() {
                       );
                     })}
                   </ul>
-                  <div className="border-t border-slate-100 p-3 dark:border-slate-800">
+                  <div className="border-t border-divider p-3">
                     <Link
                       href="/orders"
-                      className="flex items-center justify-center gap-1.5 rounded-xl py-2 text-sm font-medium text-slate-600 hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-slate-800"
+                      className="flex items-center justify-center gap-1.5 rounded-token py-2 text-sm font-medium text-secondary-text hover:bg-card-hover"
                     >
-                      Voir toutes les commandes
+                      {t("dashboard.recentOrders.viewAll")}
                       <ArrowRight className="h-4 w-4" />
                     </Link>
                   </div>
@@ -267,8 +269,8 @@ export default function DashboardPage() {
               )}
             </section>
 
-            <section className="min-w-0 rounded-2xl border border-slate-200 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] dark:border-slate-800 dark:bg-slate-900">
-              <h2 className="text-base font-semibold text-slate-900 dark:text-white">
+            <section className="min-w-0 rounded-card border border-line bg-card p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+              <h2 className="text-base font-semibold text-heading">
                 {t("dashboard.subscription.title")}
               </h2>
 
@@ -276,27 +278,29 @@ export default function DashboardPage() {
                 <div className="mt-4 space-y-4">
                   <div className="flex items-start justify-between gap-3">
                     <div>
-                      <p className="text-lg font-bold text-slate-900 dark:text-white">
+                      <p className="text-lg font-bold text-heading">
                         {data.subscription.planLabel}
                       </p>
-                      <p className="mt-0.5 text-sm text-slate-500 dark:text-slate-400">
+                      <p className="mt-0.5 text-sm text-muted">
                         {data.subscription.priceLabel
                           ? `${data.subscription.priceLabel} · `
                           : ""}
                         {data.subscription.renewalDate
-                          ? `Renouvellement le ${dateFormatter.format(new Date(data.subscription.renewalDate))}`
-                          : "Sans date de renouvellement"}
+                          ? t("subscription.renewal", {
+                              date: dateFormatter.format(new Date(data.subscription.renewalDate)),
+                            })
+                          : t("subscription.noRenewal")}
                       </p>
                     </div>
                     {data.subscription.daysRemaining !== null ? (
-                      <span className="shrink-0 whitespace-nowrap text-xs text-slate-400">
+                      <span className="shrink-0 whitespace-nowrap text-xs text-muted">
                         {t("subscription.daysRemaining", { count: data.subscription.daysRemaining })}
                       </span>
                     ) : null}
                   </div>
 
-                  <Progress value={data.subscription.usagePercent} label="Utilisation du plan" />
-                  <p className="text-sm text-slate-500 dark:text-slate-400">{data.subscription.usageLabel}</p>
+                  <Progress value={data.subscription.usagePercent} label={t("subscription.usageLabel")} />
+                  <p className="text-sm text-muted">{data.subscription.usageLabel}</p>
 
                   <Link href="/subscription" className="block">
                     <Button className="w-full">{t("buttons.manageSubscription")}</Button>
@@ -318,21 +322,22 @@ export default function DashboardPage() {
 }
 
 function DashboardSkeleton() {
+  const t = useT();
   return (
     <div className="space-y-5">
-      <BrandLoader label="Chargement de votre dashboard..." className="py-4" />
+      <BrandLoader label={t("dashboard.loading")} className="py-4" />
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {[0, 1, 2, 3].map((i) => (
-          <Skeleton key={i} className="h-[122px] rounded-2xl" />
+          <Skeleton key={i} className="h-[122px] rounded-card" />
         ))}
       </div>
       <div className="grid gap-5 lg:grid-cols-3">
-        <Skeleton className="h-[368px] rounded-2xl lg:col-span-2" />
-        <Skeleton className="h-[368px] rounded-2xl" />
+        <Skeleton className="h-[368px] rounded-card lg:col-span-2" />
+        <Skeleton className="h-[368px] rounded-card" />
       </div>
       <div className="grid gap-5 lg:grid-cols-2">
-        <Skeleton className="h-64 rounded-2xl" />
-        <Skeleton className="h-64 rounded-2xl" />
+        <Skeleton className="h-64 rounded-card" />
+        <Skeleton className="h-64 rounded-card" />
       </div>
     </div>
   );

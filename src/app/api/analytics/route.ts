@@ -2,6 +2,7 @@ import { NextRequest } from "next/server";
 import { getUserRestaurant, requireUser } from "@/lib/auth/session";
 import { getAnalytics, getDashboardStats } from "@/services/analytics";
 import { handleApiError, jsonError, jsonOk } from "@/lib/api";
+import { canUseFeature } from "@/services/entitlements";
 
 export async function GET(req: NextRequest) {
   try {
@@ -13,6 +14,7 @@ export async function GET(req: NextRequest) {
     const view = req.nextUrl.searchParams.get("view") || "dashboard";
 
     if (view === "analytics") {
+      await canUseFeature(restaurant.id, "feature.analytics");
       return jsonOk(await getAnalytics(restaurant.id, range));
     }
     return jsonOk(await getDashboardStats(restaurant.id, range));

@@ -18,7 +18,7 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
     return (
       <div className={cn("space-y-1.5", className)}>
         {label ? (
-          <label htmlFor={inputId} className="text-sm font-medium text-slate-700 dark:text-slate-200">
+          <label htmlFor={inputId} className="text-sm font-medium text-secondary-text">
             {label}
           </label>
         ) : null}
@@ -28,14 +28,14 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
           rows={props.rows ?? 3}
           aria-invalid={error ? true : undefined}
           className={cn(
-            "flex w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 transition-colors focus-visible:border-[#E53935]/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E53935]/30 disabled:cursor-not-allowed disabled:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100",
-            error && "border-red-500 focus-visible:ring-red-500/30",
+            "flex w-full rounded-token border border-[var(--mf-input-border)] bg-[var(--mf-input-bg)] px-3 py-2 text-sm text-[var(--mf-input-text)] placeholder:text-[var(--mf-input-placeholder)] transition-colors focus-visible:border-[var(--mf-input-focus)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--mf-input-focus)]/30 disabled:cursor-not-allowed disabled:bg-surface",
+            error && "border-danger focus-visible:ring-danger/30",
             textareaClassName,
           )}
           {...props}
         />
         {error || hint ? (
-          <p className={cn("text-xs", error ? "text-red-600" : "text-slate-400")}>{error || hint}</p>
+          <p className={cn("text-xs", error ? "text-danger" : "text-muted")}>{error || hint}</p>
         ) : null}
       </div>
     );

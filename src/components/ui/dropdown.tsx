@@ -42,7 +42,7 @@ export function Dropdown({
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
-        className="flex items-center rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-[#E53935]/40"
+        className="flex items-center rounded-token outline-none focus-visible:ring-2 focus-visible:ring-focus/40"
       >
         {trigger}
       </button>
@@ -50,8 +50,8 @@ export function Dropdown({
         <div
           role="menu"
           className={cn(
-            "absolute z-40 mt-2 min-w-[200px] overflow-hidden rounded-xl border border-slate-200 bg-white p-1.5 shadow-lg dark:border-slate-800 dark:bg-slate-900",
-            align === "right" ? "right-0" : "left-0",
+            "absolute z-40 mt-2 min-w-[200px] overflow-hidden rounded-token border border-line bg-card p-1.5 shadow-lg",
+            align === "right" ? "end-0" : "start-0",
             className,
           )}
         >
@@ -71,7 +71,7 @@ export function DropdownItem({
       type="button"
       role="menuitem"
       className={cn(
-        "flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-slate-700 transition-colors hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-slate-800",
+        "flex w-full items-center gap-2 rounded-lg px-3 py-2 text-start text-sm text-secondary-text transition-colors hover:bg-surface",
         className,
       )}
       {...props}
@@ -80,5 +80,5 @@ export function DropdownItem({
 }
 
 export function DropdownLabel({ children }: { children: React.ReactNode }) {
-  return <p className="px-3 py-1.5 text-xs font-medium uppercase tracking-wide text-slate-400">{children}</p>;
+  return <p className="px-3 py-1.5 text-xs font-medium uppercase tracking-wide text-muted">{children}</p>;
 }

@@ -1,0 +1,260 @@
+﻿node.exe : npm warn Unknown env config "devdir". This will stop working in the next major version of npm. See `npm 
+help npmrc` for supported config options.
+At line:1 char:1
++ & "C:\Program Files\nodejs/node.exe" "C:\Program Files\nodejs/node_mo ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (npm warn Unknow...config options.:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+
+> menuflow@0.1.0 lint
+> eslint
+
+
+C:\Users\gm\Desktop\MenuFlow Micro-SaaS Idea\src\app\(app)\analytics\page.tsx
+  61:10  error  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+C:\Users\gm\Desktop\MenuFlow Micro-SaaS Idea\src\app\(app)\analytics\page.tsx:61:10
+  59 |
+  60 |   useEffect(() => {
+> 61 |     void load(range);
+     |          ^^^^ Avoid calling setState() directly within an effect
+  62 |   }, [load, range]);
+  63 |
+  64 |   const comparison = rangeComparisonLabel(range);  react-hooks/set-state-in-effect
+
+C:\Users\gm\Desktop\MenuFlow Micro-SaaS Idea\src\app\(app)\customers\page.tsx
+  46:10  error  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+C:\Users\gm\Desktop\MenuFlow Micro-SaaS Idea\src\app\(app)\customers\page.tsx:46:10
+  44 |
+  45 |   useEffect(() => {
+> 46 |     void load();
+     |          ^^^^ Avoid calling setState() directly within an effect
+  47 |   }, [load]);
+  48 |
+  49 |   async function openDetail(id: string) {  react-hooks/set-state-in-effect
+
+C:\Users\gm\Desktop\MenuFlow Micro-SaaS Idea\src\app\(app)\dashboard\page.tsx
+  50:10  error  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+C:\Users\gm\Desktop\MenuFlow Micro-SaaS Idea\src\app\(app)\dashboard\page.tsx:50:10
+  48 |
+  49 |   useEffect(() => {
+> 50 |     void load(range);
+     |          ^^^^ Avoid calling setState() directly within an effect
+  51 |   }, [load, range]);
+  52 |
+  53 |   const comparison = rangeComparisonLabel(range);  react-hooks/set-state-in-effect
+
+C:\Users\gm\Desktop\MenuFlow Micro-SaaS Idea\src\app\(app)\menu\page.tsx
+  125:10  error  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+C:\Users\gm\Desktop\MenuFlow Micro-SaaS Idea\src\app\(app)\menu\page.tsx:125:10
+  123 |
+  124 |   useEffect(() => {
+> 125 |     void load();
+      |          ^^^^ Avoid calling setState() directly within an effect
+  126 |   }, [load]);
+  127 |
+  128 |   function openCategory(category?: Category) {  react-hooks/set-state-in-effect
+
+C:\Users\gm\Desktop\MenuFlow Micro-SaaS Idea\src\app\(app)\orders\page.tsx
+  71:10  error  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+C:\Users\gm\Desktop\MenuFlow Micro-SaaS Idea\src\app\(app)\orders\page.tsx:71:10
+  69 |
+  70 |   useEffect(() => {
+> 71 |     void load();
+     |          ^^^^ Avoid calling setState() directly within an effect
+  72 |   }, [load]);
+  73 |
+  74 |   const counts = useMemo(() => {  react-hooks/set-state-in-effect
+
+C:\Users\gm\Desktop\MenuFlow Micro-SaaS Idea\src\app\(app)\qr-code\page.tsx
+   40:10  error  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+C:\Users\gm\Desktop\MenuFlow Micro-SaaS Idea\src\app\(app)\qr-code\page.tsx:40:10
+  38 |
+  39 |   useEffect(() => {
+> 40 |     void load();
+     |          ^^^^ Avoid calling setState() directly within an effect
+  41 |   }, [load]);
+  42 |
+  43 |   async function updateSettings(patch: Partial<QrData["qr"]>) {  react-hooks/set-state-in-effect
+  199:30  error  `'` can be escaped with `&apos;`, `&lsquo;`, `&#39;`, `&rsquo;`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            react/no-unescaped-entities
+
+C:\Users\gm\Desktop\MenuFlow Micro-SaaS Idea\src\app\(app)\restaurant\page.tsx
+  71:10  error  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+C:\Users\gm\Desktop\MenuFlow Micro-SaaS Idea\src\app\(app)\restaurant\page.tsx:71:10
+  69 |
+  70 |   useEffect(() => {
+> 71 |     void load();
+     |          ^^^^ Avoid calling setState() directly within an effect
+  72 |   }, [load]);
+  73 |
+  74 |   function set<K extends keyof Form>(key: K, value: Form[K]) {  react-hooks/set-state-in-effect
+
+C:\Users\gm\Desktop\MenuFlow Micro-SaaS Idea\src\app\(app)\settings\page.tsx
+  101:10  error  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+C:\Users\gm\Desktop\MenuFlow Micro-SaaS Idea\src\app\(app)\settings\page.tsx:101:10
+   99 |
+  100 |   useEffect(() => {
+> 101 |     void load();
+      |          ^^^^ Avoid calling setState() directly within an effect
+  102 |   }, [load]);
+  103 |
+  104 |   async function saveAccount() {  react-hooks/set-state-in-effect
+
+C:\Users\gm\Desktop\MenuFlow Micro-SaaS Idea\src\app\(app)\subscription\page.tsx
+  51:10  error  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+C:\Users\gm\Desktop\MenuFlow Micro-SaaS Idea\src\app\(app)\subscription\page.tsx:51:10
+  49 |
+  50 |   useEffect(() => {
+> 51 |     void load();
+     |          ^^^^ Avoid calling setState() directly within an effect
+  52 |   }, [load]);
+  53 |
+  54 |   useEffect(() => {  react-hooks/set-state-in-effect
+  72:9   error  Error: This value cannot be modified
+
+Modifying a variable defined outside a component or hook is not allowed. Consider using an effect.
+
+C:\Users\gm\Desktop\MenuFlow Micro-SaaS Idea\src\app\(app)\subscription\page.tsx:72:9
+  70 |
+  71 |       if (result.checkoutUrl) {
+> 72 |         window.location.href = result.checkoutUrl;
+     |         ^^^^^^^^^^^^^^^ value cannot be modified
+  73 |         return;
+  74 |       }
+  75 |                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        react-hooks/immutability
+
+C:\Users\gm\Desktop\MenuFlow Micro-SaaS Idea\src\app\(auth)\forgot-password\page.tsx
+  59:14  error  `'` can be escaped with `&apos;`, `&lsquo;`, `&#39;`, `&rsquo;`  react/no-unescaped-entities
+  66:32  error  `'` can be escaped with `&apos;`, `&lsquo;`, `&#39;`, `&rsquo;`  react/no-unescaped-entities
+  66:40  error  `'` can be escaped with `&apos;`, `&lsquo;`, `&#39;`, `&rsquo;`  react/no-unescaped-entities
+
+C:\Users\gm\Desktop\MenuFlow Micro-SaaS Idea\src\app\admin\page.tsx
+  73:10  error  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+C:\Users\gm\Desktop\MenuFlow Micro-SaaS Idea\src\app\admin\page.tsx:73:10
+  71 |
+  72 |   useEffect(() => {
+> 73 |     void load();
+     |          ^^^^ Avoid calling setState() directly within an effect
+  74 |   }, [load]);
+  75 |
+  76 |   async function logout() {  react-hooks/set-state-in-effect
+
+C:\Users\gm\Desktop\MenuFlow Micro-SaaS Idea\src\app\api\admin\route.ts
+  3:26  warning  'jsonError' is defined but never used  @typescript-eslint/no-unused-vars
+
+C:\Users\gm\Desktop\MenuFlow Micro-SaaS Idea\src\app\api\restaurant\route.ts
+  3:10  warning  'getSessionUser' is defined but never used  @typescript-eslint/no-unused-vars
+
+C:\Users\gm\Desktop\MenuFlow Micro-SaaS Idea\src\app\onboarding\page.tsx
+  71:10  error  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+C:\Users\gm\Desktop\MenuFlow Micro-SaaS Idea\src\app\onboarding\page.tsx:71:10
+  69 |
+  70 |   useEffect(() => {
+> 71 |     void load();
+     |          ^^^^ Avoid calling setState() directly within an effect
+  72 |   }, [load]);
+  73 |
+  74 |   function set<K extends keyof Form>(key: K, value: Form[K]) {  react-hooks/set-state-in-effect
+
+C:\Users\gm\Desktop\MenuFlow Micro-SaaS Idea\src\components\menu\public-menu-client.tsx
+  172:7   error  Error: Calling setState synchronously within an effect can trigger cascading renders
+
+Effects are intended to synchronize state between React and external systems such as manually updating the DOM, state management libraries, or other platform APIs. In general, the body of an effect should do one or both of the following:
+* Update external systems with the latest state from React.
+* Subscribe for updates from some external system, calling setState in a callback function when external state changes.
+
+Calling setState synchronously within an effect body causes cascading renders that can hurt performance, and is not recommended. (https://react.dev/learn/you-might-not-need-an-effect).
+
+C:\Users\gm\Desktop\MenuFlow Micro-SaaS Idea\src\components\menu\public-menu-client.tsx:172:7
+  170 |         };
+  171 |       }
+> 172 |       setCart(restored);
+      |       ^^^^^^^ Avoid calling setState() directly within an effect
+  173 |     } catch {
+  174 |       // ignore unreadable cart
+  175 |     }  react-hooks/set-state-in-effect
+  432:88  error  `'` can be escaped with `&apos;`, `&lsquo;`, `&#39;`, `&rsquo;`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            react/no-unescaped-entities
+  707:30  error  `'` can be escaped with `&apos;`, `&lsquo;`, `&#39;`, `&rsquo;`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            react/no-unescaped-entities
+
+C:\Users\gm\Desktop\MenuFlow Micro-SaaS Idea\src\services\orders.ts
+  108:44  warning  '_extraNames' is defined but never used  @typescript-eslint/no-unused-vars
+
+Ô£û 22 problems (19 errors, 3 warnings)
+

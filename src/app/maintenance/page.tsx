@@ -1,12 +1,17 @@
 import { BrandError } from "@/components/brand/brand-error";
+import { getMaintenanceConfig } from "@/services/platform-config";
 
 export const metadata = { title: "Maintenance" };
 
-export default function MaintenancePage() {
+export default async function MaintenancePage() {
+  const maintenance = await getMaintenanceConfig();
+
   return (
     <BrandError
-      title="MenuFlow revient bientôt"
-      description="Une courte maintenance est en cours pour améliorer votre expérience."
+      title={maintenance.title}
+      description={`${maintenance.description}${
+        maintenance.estimatedReturn ? ` ${maintenance.estimatedReturn}` : ""
+      }`}
       actionLabel="Réessayer"
       actionHref="/"
     />

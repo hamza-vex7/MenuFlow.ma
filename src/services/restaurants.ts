@@ -1,7 +1,7 @@
 import { prisma } from "@/lib/db/prisma";
 import { absoluteUrl, slugify } from "@/lib/utils";
 import { DEFAULT_OPENING_HOURS } from "@/lib/constants";
-import { getPlanBillingSnapshot } from "@/services/pricing";
+import { assignInitialSubscription } from "@/services/billing/service";
 
 export async function createUniqueSlug(name: string) {
   const base = slugify(name) || "restaurant";
@@ -20,10 +20,9 @@ export async function createRestaurantForUser(params: {
 }) {
   const slug = await createUniqueSlug(params.name);
   const appUrl = absoluteUrl(`/menu/${slug}`);
-  const freeBilling = await getPlanBillingSnapshot("FREE");
 
-  return prisma.$transaction(async (tx) => {
-    const restaurant = await tx.restaurant.create({
+  const restaurant = await prisma.$transaction(async (tx) => {
+    return tx.restaurant.create({
       data: {
         name: params.name,
         slug,
@@ -34,16 +33,6 @@ export async function createRestaurantForUser(params: {
             role: "OWNER",
           },
         },
-        subscription: {
-          create: {
-            plan: "FREE",
-            status: "ACTIVE",
-            renewalDate: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
-            priceMinor: freeBilling.priceMinor,
-            currency: freeBilling.currency,
-            billingInterval: freeBilling.billingInterval,
-          },
-        },
         qrCodes: {
           create: {
             menuUrl: appUrl,
@@ -51,9 +40,13 @@ export async function createRestaurantForUser(params: {
           },
         },
       },
-      include: { subscription: true },
     });
-    return restaurant;
+  });
+
+  await assignInitialSubscription(restaurant.id);
+  return prisma.restaurant.findUniqueOrThrow({
+    where: { id: restaurant.id },
+    include: { subscription: true },
   });
 }
 

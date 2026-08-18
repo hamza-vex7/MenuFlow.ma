@@ -11,24 +11,49 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+import { useEffect, useState } from "react";
 import { useTheme } from "next-themes";
 import { formatChartDate } from "@/lib/ranges";
 
 type Point = { date: string; value: number };
 
-const BRAND = "#E53935";
-
+/**
+ * Recharts needs concrete color strings for SVG attributes, so the theme tokens
+ * are read from the computed styles instead of being hardcoded.
+ */
 function useChartTheme() {
   const { resolvedTheme } = useTheme();
-  const dark = resolvedTheme === "dark";
+  const [tokens, setTokens] = useState({
+    primary: "#E53935",
+    secondary: "#2563EB",
+    grid: "#E5E7EB",
+    axis: "#94A3B8",
+    tooltipBg: "#FFFFFF",
+    tooltipText: "#111827",
+    radius: "12px",
+  });
+
+  useEffect(() => {
+    const styles = getComputedStyle(document.documentElement);
+    const read = (name: string, fallback: string) => styles.getPropertyValue(name).trim() || fallback;
+    setTokens({
+      primary: read("--mf-chart-primary", "#E53935"),
+      secondary: read("--mf-chart-secondary", "#2563EB"),
+      grid: read("--mf-chart-grid", "#E5E7EB"),
+      axis: read("--mf-chart-axis", "#94A3B8"),
+      tooltipBg: read("--mf-chart-tooltip-bg", "#FFFFFF"),
+      tooltipText: read("--mf-chart-tooltip-text", "#111827"),
+      radius: read("--mf-radius", "12px"),
+    });
+  }, [resolvedTheme]);
+
   return {
-    grid: dark ? "#1E293B" : "#E5E7EB",
-    axis: dark ? "#64748B" : "#94A3B8",
+    ...tokens,
     tooltip: {
-      borderRadius: 12,
-      border: `1px solid ${dark ? "#1E293B" : "#E5E7EB"}`,
-      background: dark ? "#0F172A" : "#FFFFFF",
-      color: dark ? "#F8FAFC" : "#111827",
+      borderRadius: tokens.radius,
+      border: `1px solid ${tokens.grid}`,
+      background: tokens.tooltipBg,
+      color: tokens.tooltipText,
       boxShadow: "0 8px 24px rgba(15,23,42,0.08)",
       fontSize: 12,
     } as React.CSSProperties,
@@ -56,8 +81,8 @@ export function AreaChart({
         <ReAreaChart data={data} margin={{ left: -16, right: 8, top: 8, bottom: 0 }}>
           <defs>
             <linearGradient id="menuflow-area" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor={BRAND} stopOpacity={0.28} />
-              <stop offset="100%" stopColor={BRAND} stopOpacity={0.02} />
+              <stop offset="0%" stopColor={theme.primary} stopOpacity={0.28} />
+              <stop offset="100%" stopColor={theme.primary} stopOpacity={0.02} />
             </linearGradient>
           </defs>
           <CartesianGrid strokeDasharray="4 4" vertical={false} stroke={theme.grid} />
@@ -78,10 +103,10 @@ export function AreaChart({
           <Area
             type="monotone"
             dataKey="value"
-            stroke={BRAND}
+            stroke={theme.primary}
             strokeWidth={2.5}
             fill="url(#menuflow-area)"
-            activeDot={{ r: 4, strokeWidth: 2, stroke: "#FFFFFF" }}
+            activeDot={{ r: 4, strokeWidth: 2, stroke: theme.tooltipBg }}
           />
         </ReAreaChart>
       </ResponsiveContainer>
@@ -115,12 +140,12 @@ export function BarChart({
           />
           <YAxis tick={{ fontSize: 11, fill: theme.axis }} axisLine={false} tickLine={false} width={44} />
           <Tooltip
-            cursor={{ fill: "rgba(229,57,53,0.06)" }}
+            cursor={{ fill: theme.primary, fillOpacity: 0.06 }}
             contentStyle={theme.tooltip}
             labelFormatter={(value) => formatChartDate(String(value))}
             formatter={tooltipFormatter(label)}
           />
-          <Bar dataKey="value" fill={BRAND} radius={[6, 6, 0, 0]} maxBarSize={28} />
+          <Bar dataKey="value" fill={theme.primary} radius={[6, 6, 0, 0]} maxBarSize={28} />
         </ReBarChart>
       </ResponsiveContainer>
     </div>

@@ -38,6 +38,11 @@ export async function GET(req: NextRequest) {
       return jsonOk({ history });
     }
 
+    if (req.nextUrl.searchParams.get("view") === "completeness") {
+      const { getTranslationCompleteness } = await import("@/services/content");
+      return jsonOk({ completeness: await getTranslationCompleteness() });
+    }
+
     const entries = await listContentEntries({ locale, category, status, q });
 
     if (format === "json" || format === "csv") {

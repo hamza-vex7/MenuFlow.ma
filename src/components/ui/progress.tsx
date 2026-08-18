@@ -17,9 +17,9 @@ export function Progress({
       aria-valuemin={0}
       aria-valuemax={100}
       aria-label={label}
-      className={cn("h-2 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800", className)}
+      className={cn("h-2 w-full overflow-hidden rounded-full bg-surface", className)}
     >
-      <div className="h-full rounded-full bg-[#E53935] transition-all" style={{ width: `${clamped}%` }} />
+      <div className="h-full rounded-full bg-primary transition-all" style={{ width: `${clamped}%` }} />
     </div>
   );
 }

@@ -2,7 +2,7 @@ export function GoogleButton({ label }: { label: string }) {
   return (
     <a
       href="/api/auth/google"
-      className="flex h-10 w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white text-sm font-medium text-slate-700 transition-colors hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+      className="flex h-10 w-full items-center justify-center gap-2 rounded-token border border-line bg-card text-sm font-medium text-secondary-text transition-colors hover:bg-card-hover"
     >
       <svg viewBox="0 0 24 24" className="h-4 w-4" aria-hidden="true">
         <path

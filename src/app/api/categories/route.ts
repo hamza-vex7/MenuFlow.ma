@@ -3,6 +3,7 @@ import { prisma } from "@/lib/db/prisma";
 import { getUserRestaurant, requireUser } from "@/lib/auth/session";
 import { categorySchema } from "@/lib/validations";
 import { handleApiError, jsonError, jsonOk } from "@/lib/api";
+import { assertCanCreateCategory } from "@/services/entitlements";
 
 export async function GET() {
   try {
@@ -29,6 +30,8 @@ export async function POST(req: NextRequest) {
 
     const parsed = categorySchema.safeParse(await req.json());
     if (!parsed.success) return jsonError(parsed.error.issues[0]?.message || "Données invalides", 400);
+
+    await assertCanCreateCategory(restaurant.id);
 
     const max = await prisma.category.aggregate({
       where: { restaurantId: restaurant.id },

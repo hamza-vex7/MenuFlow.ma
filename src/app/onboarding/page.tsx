@@ -109,10 +109,10 @@ export default function OnboardingPage() {
 
   if (!form) {
     return (
-      <main className="min-h-screen bg-[#F8FAFC] p-6 dark:bg-slate-950">
+      <main className="min-h-screen bg-background p-6">
         <div className="mx-auto max-w-3xl space-y-4">
           <Skeleton className="h-10 w-40" />
-          <Skeleton className="h-96 rounded-2xl" />
+          <Skeleton className="h-96 rounded-card" />
         </div>
       </main>
     );
@@ -121,7 +121,7 @@ export default function OnboardingPage() {
   const current = STEPS[step];
 
   return (
-    <main className="min-h-screen bg-[#F8FAFC] px-4 py-8 dark:bg-slate-950 sm:px-6 sm:py-12">
+    <main className="min-h-screen bg-background px-4 py-8 sm:px-6 sm:py-12">
       <div className="mx-auto max-w-3xl">
         <Logo className="mb-8 justify-center" />
 
@@ -132,10 +132,10 @@ export default function OnboardingPage() {
                 className={cn(
                   "flex h-8 w-8 items-center justify-center rounded-full text-xs font-bold transition-colors",
                   index < step
-                    ? "bg-emerald-500 text-white"
+                    ? "bg-success text-white"
                     : index === step
-                      ? "bg-[#E53935] text-white"
-                      : "bg-white text-slate-400 dark:bg-slate-800",
+                      ? "bg-primary text-white"
+                      : "bg-card text-muted",
                 )}
               >
                 {index < step ? <Check className="h-4 w-4" /> : index + 1}
@@ -143,21 +143,21 @@ export default function OnboardingPage() {
               <span
                 className={cn(
                   "hidden text-sm sm:block",
-                  index === step ? "font-medium text-slate-900 dark:text-white" : "text-slate-400",
+                  index === step ? "font-medium text-heading" : "text-muted",
                 )}
               >
                 {item.title}
               </span>
               {index < STEPS.length - 1 ? (
-                <span className="h-px w-3 bg-slate-300 sm:w-6 dark:bg-slate-700" />
+                <span className="h-px w-3 bg-slate-300 sm:w-6" />
               ) : null}
             </li>
           ))}
         </ol>
 
-        <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-8">
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">{current.title}</h1>
-          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">{current.description}</p>
+        <section className="rounded-card border border-line bg-card p-6 shadow-sm sm:p-8">
+          <h1 className="text-2xl font-bold tracking-tight text-heading">{current.title}</h1>
+          <p className="mt-1 text-sm text-muted">{current.description}</p>
 
           <div className="mt-6">
             {step === 0 ? (
@@ -203,7 +203,7 @@ export default function OnboardingPage() {
                   onChange={(url) => set("coverUrl", url)}
                 />
                 <div className="space-y-1.5">
-                  <label htmlFor="onboarding-color" className="text-sm font-medium text-slate-700 dark:text-slate-200">
+                  <label htmlFor="onboarding-color" className="text-sm font-medium text-secondary-text">
                     Couleur de marque
                   </label>
                   <div className="flex items-center gap-2">
@@ -212,9 +212,9 @@ export default function OnboardingPage() {
                       type="color"
                       value={form.primaryColor}
                       onChange={(e) => set("primaryColor", e.target.value)}
-                      className="h-11 w-16 cursor-pointer rounded-xl border border-slate-200 dark:border-slate-800"
+                      className="h-11 w-16 cursor-pointer rounded-token border border-line"
                     />
-                    <span className="text-sm text-slate-500">{form.primaryColor.toUpperCase()}</span>
+                    <span className="text-sm text-muted">{form.primaryColor.toUpperCase()}</span>
                   </div>
                 </div>
               </div>
@@ -227,10 +227,10 @@ export default function OnboardingPage() {
             {step === 4 ? (
               <div className="py-8 text-center">
                 <LogoMark className="mx-auto h-20 w-20 rounded-3xl" />
-                <h2 className="mt-5 text-xl font-bold text-slate-900 dark:text-white">
+                <h2 className="mt-5 text-xl font-bold text-heading">
                   Votre restaurant est prêt.
                 </h2>
-                <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+                <p className="mt-1 text-sm text-muted">
                   Votre menu digital peut maintenant être partagé avec vos clients.
                 </p>
               </div>

@@ -16,9 +16,9 @@ import { formatCurrency } from "@/lib/utils";
 const dateFormatter = new Intl.DateTimeFormat("fr-FR", { day: "2-digit", month: "short", year: "numeric" });
 
 const PLAN_BADGE: Record<string, string> = {
-  FREE: "bg-slate-100 text-slate-600",
-  PRO: "bg-red-50 text-[#E53935]",
-  BUSINESS: "bg-slate-900 text-white",
+  FREE: "bg-surface text-secondary-text",
+  PRO: "bg-danger-bg text-primary",
+  BUSINESS: "bg-sidebar text-sidebar-active-fg",
 };
 
 type AdminData = {
@@ -79,32 +79,47 @@ export default function AdminPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] dark:bg-slate-950">
-      <header className="bg-[#0F172A] px-5 py-4 text-white sm:px-8">
+    <div className="min-h-screen bg-background">
+      <header className="bg-sidebar px-5 py-4 text-white sm:px-8">
         <div className="mx-auto flex max-w-[1400px] items-center gap-3">
           <LogoMark className="h-8 w-8" />
           <span className="font-semibold">
-            MenuFlow <span className="text-slate-400">Admin</span>
+            MenuFlow <span className="text-muted">Admin</span>
           </span>
           <div className="ml-auto flex items-center gap-2">
+            <Link href="/admin/control-center">
+              <Button variant="ghost" className="text-disabled hover:bg-card/10 hover:text-white">
+                Control Center
+              </Button>
+            </Link>
+            <Link href="/admin/control-center/theme">
+              <Button variant="ghost" className="text-disabled hover:bg-card/10 hover:text-white">
+                Thème
+              </Button>
+            </Link>
             <Link href="/admin/content">
-              <Button variant="ghost" className="text-slate-300 hover:bg-white/10 hover:text-white">
+              <Button variant="ghost" className="text-disabled hover:bg-card/10 hover:text-white">
                 Contenu
               </Button>
             </Link>
             <Link href="/admin/pricing">
-              <Button variant="ghost" className="text-slate-300 hover:bg-white/10 hover:text-white">
+              <Button variant="ghost" className="text-disabled hover:bg-card/10 hover:text-white">
                 Tarifs
               </Button>
             </Link>
+            <Link href="/admin/subscriptions">
+              <Button variant="ghost" className="text-disabled hover:bg-card/10 hover:text-white">
+                Abonnements
+              </Button>
+            </Link>
             <Link href="/dashboard">
-              <Button variant="ghost" className="text-slate-300 hover:bg-white/10 hover:text-white">
+              <Button variant="ghost" className="text-disabled hover:bg-card/10 hover:text-white">
                 Tableau de bord
               </Button>
             </Link>
             <Button
               variant="ghost"
-              className="text-slate-300 hover:bg-white/10 hover:text-white"
+              className="text-disabled hover:bg-card/10 hover:text-white"
               onClick={() => void logout()}
             >
               <LogOut className="h-4 w-4" />
@@ -116,18 +131,18 @@ export default function AdminPage() {
 
       <main className="mx-auto max-w-[1400px] space-y-5 p-5 sm:p-8">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">Administration</h1>
-          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Pilotage global de la plateforme.</p>
+          <h1 className="text-2xl font-bold tracking-tight text-heading">Administration</h1>
+          <p className="mt-1 text-sm text-muted">Pilotage global de la plateforme.</p>
         </div>
 
         {!data ? (
           <div className="space-y-5">
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
               {[0, 1, 2, 3, 4].map((i) => (
-                <Skeleton key={i} className="h-[122px] rounded-2xl" />
+                <Skeleton key={i} className="h-[122px] rounded-card" />
               ))}
             </div>
-            <Skeleton className="h-96 rounded-2xl" />
+            <Skeleton className="h-96 rounded-card" />
           </div>
         ) : (
           <>
@@ -169,21 +184,21 @@ export default function AdminPage() {
                 <div className="overflow-x-auto">
                   <table className="w-full min-w-[760px] text-sm">
                     <Head columns={["Restaurant", "Propriétaire", "Offre", "Statut", "Inscription", "Menu"]} />
-                    <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                    <tbody className="divide-y divide-divider">
                       {data.restaurants.map((restaurant) => (
-                        <tr key={restaurant.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/50">
-                          <td className="px-5 py-3 font-medium text-slate-900 dark:text-white">{restaurant.name}</td>
+                        <tr key={restaurant.id} className="hover:bg-card-hover">
+                          <td className="px-5 py-3 font-medium text-heading">{restaurant.name}</td>
                           <td className="px-5 py-3">
-                            <p className="text-slate-700 dark:text-slate-200">{restaurant.owner}</p>
-                            <p className="text-xs text-slate-400">{restaurant.ownerEmail}</p>
+                            <p className="text-secondary-text">{restaurant.owner}</p>
+                            <p className="text-xs text-muted">{restaurant.ownerEmail}</p>
                           </td>
                           <td className="px-5 py-3">
                             <Badge plan={restaurant.plan} />
                           </td>
-                          <td className="px-5 py-3 text-slate-600 dark:text-slate-300">
+                          <td className="px-5 py-3 text-secondary-text">
                             {restaurant.isActive ? "Actif" : "Suspendu"}
                           </td>
-                          <td className="px-5 py-3 text-slate-500">
+                          <td className="px-5 py-3 text-muted">
                             {dateFormatter.format(new Date(restaurant.createdAt))}
                           </td>
                           <td className="px-5 py-3">
@@ -191,7 +206,7 @@ export default function AdminPage() {
                               href={`/menu/${restaurant.slug}`}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1.5 text-[#E53935] hover:underline"
+                              className="inline-flex items-center gap-1.5 text-primary hover:underline"
                             >
                               Voir
                               <ExternalLink className="h-3.5 w-3.5" />
@@ -210,17 +225,17 @@ export default function AdminPage() {
                 <div className="overflow-x-auto">
                   <table className="w-full min-w-[620px] text-sm">
                     <Head columns={["Nom", "Email", "Rôle", "Inscription"]} />
-                    <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                    <tbody className="divide-y divide-divider">
                       {data.users.map((user) => (
-                        <tr key={user.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/50">
-                          <td className="px-5 py-3 font-medium text-slate-900 dark:text-white">{user.name}</td>
-                          <td className="px-5 py-3 text-slate-600 dark:text-slate-300">{user.email}</td>
+                        <tr key={user.id} className="hover:bg-card-hover">
+                          <td className="px-5 py-3 font-medium text-heading">{user.name}</td>
+                          <td className="px-5 py-3 text-secondary-text">{user.email}</td>
                           <td className="px-5 py-3">
-                            <span className="rounded-lg bg-slate-100 px-2 py-1 text-xs font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                            <span className="rounded-lg bg-surface px-2 py-1 text-xs font-medium text-secondary-text">
                               {user.role}
                             </span>
                           </td>
-                          <td className="px-5 py-3 text-slate-500">
+                          <td className="px-5 py-3 text-muted">
                             {dateFormatter.format(new Date(user.createdAt))}
                           </td>
                         </tr>
@@ -236,17 +251,17 @@ export default function AdminPage() {
                 <div className="overflow-x-auto">
                   <table className="w-full min-w-[620px] text-sm">
                     <Head columns={["Restaurant", "Offre", "Statut", "Renouvellement"]} />
-                    <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                    <tbody className="divide-y divide-divider">
                       {data.subscriptions.map((subscription) => (
-                        <tr key={subscription.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/50">
-                          <td className="px-5 py-3 font-medium text-slate-900 dark:text-white">
+                        <tr key={subscription.id} className="hover:bg-card-hover">
+                          <td className="px-5 py-3 font-medium text-heading">
                             {subscription.restaurant.name}
                           </td>
                           <td className="px-5 py-3">
                             <Badge plan={subscription.plan} />
                           </td>
-                          <td className="px-5 py-3 text-slate-600 dark:text-slate-300">{subscription.status}</td>
-                          <td className="px-5 py-3 text-slate-500">
+                          <td className="px-5 py-3 text-secondary-text">{subscription.status}</td>
+                          <td className="px-5 py-3 text-muted">
                             {subscription.renewalDate
                               ? dateFormatter.format(new Date(subscription.renewalDate))
                               : "—"}
@@ -267,7 +282,7 @@ export default function AdminPage() {
 
 function Head({ columns }: { columns: string[] }) {
   return (
-    <thead className="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500 dark:bg-slate-800/60 dark:text-slate-400">
+    <thead className="bg-surface text-start text-xs uppercase tracking-wide text-muted">
       <tr>
         {columns.map((column) => (
           <th key={column} className="px-5 py-3 font-medium">

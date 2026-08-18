@@ -20,7 +20,7 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
     return (
       <div className={cn("space-y-1.5", className)}>
         {label ? (
-          <label htmlFor={inputId} className="text-sm font-medium text-slate-700 dark:text-slate-200">
+          <label htmlFor={inputId} className="text-sm font-medium text-secondary-text">
             {label}
           </label>
         ) : null}
@@ -28,7 +28,7 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
           id={inputId}
           ref={ref}
           aria-invalid={error ? true : undefined}
-          className={cn(controlClasses, "cursor-pointer pr-8", error && "border-red-500", selectClassName)}
+          className={cn(controlClasses, "cursor-pointer pe-8", error && "border-danger", selectClassName)}
           {...props}
         >
           {options.map((option) => (
@@ -38,7 +38,7 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
           ))}
         </select>
         {error || hint ? (
-          <p className={cn("text-xs", error ? "text-red-600" : "text-slate-400")}>{error || hint}</p>
+          <p className={cn("text-xs", error ? "text-danger" : "text-muted")}>{error || hint}</p>
         ) : null}
       </div>
     );

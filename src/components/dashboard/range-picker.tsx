@@ -19,10 +19,10 @@ export function RangePicker({
   return (
     <Dropdown
       trigger={
-        <span className="flex h-10 items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 text-sm font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800">
-          <Calendar className="h-4 w-4 text-slate-400" />
+        <span className="flex h-10 items-center gap-2 rounded-token border border-line bg-card px-3 text-sm font-medium text-secondary-text hover:bg-card-hover">
+          <Calendar className="h-4 w-4 text-muted" />
           <span className="whitespace-nowrap">{showDates ? formatRangeLabel(value) : current.label}</span>
-          <ChevronDown className="h-4 w-4 text-slate-400" />
+          <ChevronDown className="h-4 w-4 text-muted" />
         </span>
       }
     >
@@ -35,7 +35,7 @@ export function RangePicker({
                 onChange(range.value);
                 close();
               }}
-              className={cn(value === range.value && "bg-slate-100 font-medium text-[#E53935] dark:bg-slate-800")}
+              className={cn(value === range.value && "bg-surface font-medium text-primary")}
             >
               {range.label}
             </DropdownItem>

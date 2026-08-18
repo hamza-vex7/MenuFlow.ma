@@ -50,12 +50,13 @@ export function billingIntervalLabel(interval = "month") {
 export function formatPrice(
   amountMajor: number,
   currency = "MAD",
-  options?: { interval?: string | null; freeLabel?: string },
+  options?: { interval?: string | null; freeLabel?: string; locale?: string },
 ) {
   if (amountMajor === 0 && options?.freeLabel) return options.freeLabel;
 
   const symbol = currencyDisplay(currency);
-  const amount = amountMajor.toLocaleString("fr-MA", {
+  const intl = options?.locale || "fr-MA";
+  const amount = amountMajor.toLocaleString(intl, {
     minimumFractionDigits: Number.isInteger(amountMajor) ? 0 : 2,
     maximumFractionDigits: 2,
   });

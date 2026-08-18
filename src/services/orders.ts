@@ -3,10 +3,19 @@ import { createOrderSchema } from "@/lib/validations";
 import { nextOrderNumber, recordAnalyticsEvent } from "@/services/restaurants";
 import { buildWhatsAppUrl } from "@/lib/whatsapp";
 import { parseExtras } from "@/lib/orders";
+import { t as translateContent } from "@/services/content";
+import { getLanguageConfig, getWhatsAppConfig } from "@/services/platform-config";
+import { resolveLocale, type Locale } from "@/lib/i18n-locales";
+import { FeatureLockedError } from "@/lib/billing-errors";
+import { hasFeature } from "@/services/entitlements";
 import { z } from "zod";
 
-export async function createPublicOrder(input: z.infer<typeof createOrderSchema>) {
+export async function createPublicOrder(
+  input: z.infer<typeof createOrderSchema>,
+  options?: { locale?: string | null },
+) {
   const data = createOrderSchema.parse(input);
+  const locale: Locale = resolveLocale(options?.locale);
 
   const restaurant = await prisma.restaurant.findUnique({
     where: { slug: data.restaurantSlug },
@@ -14,6 +23,11 @@ export async function createPublicOrder(input: z.infer<typeof createOrderSchema>
 
   if (!restaurant || !restaurant.isActive) {
     throw new Error("NOT_FOUND");
+  }
+
+  const allowed = await hasFeature(restaurant.id, "feature.whatsapp_orders");
+  if (!allowed) {
+    throw new FeatureLockedError("Les commandes WhatsApp sont disponibles sur le plan Pro.");
   }
 
   const productIds = [...new Set(data.items.map((i) => i.productId))];
@@ -127,6 +141,18 @@ export async function createPublicOrder(input: z.infer<typeof createOrderSchema>
     metadata: { orderId: result.order.id, total },
   });
 
+  const [whatsappCfg, languages, contentTemplate] = await Promise.all([
+    getWhatsAppConfig(),
+    getLanguageConfig(),
+    translateContent("whatsapp.template.default", locale),
+  ]);
+
+  // `whatsapp.orderTemplate` is a single-language admin override, so it only
+  // applies to the platform's default language. Other languages use the
+  // per-locale CMS template, otherwise every order message would be French.
+  const override = whatsappCfg.orderTemplate?.trim();
+  const template = override && locale === resolveLocale(languages.default) ? override : contentTemplate;
+
   const whatsappUrl = restaurant.whatsapp
     ? buildWhatsAppUrl({
         restaurantName: restaurant.name,
@@ -145,6 +171,8 @@ export async function createPublicOrder(input: z.infer<typeof createOrderSchema>
         customerPhone: data.customerPhone,
         tableNumber: data.tableNumber,
         notes: data.notes,
+        template,
+        showCustomerPhone: whatsappCfg.showCustomerPhone,
       })
     : null;
 

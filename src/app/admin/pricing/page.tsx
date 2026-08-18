@@ -24,6 +24,12 @@ type Plan = {
   billingInterval: string;
   features: string[];
   maxProducts: number | null;
+  maxCategories: number | null;
+  staffAccounts: number;
+  whatsappOrdering: boolean;
+  analytics: boolean;
+  customBranding: boolean;
+  customerDb: boolean;
   paymentProvider: string | null;
   paymentProviderPriceId: string | null;
   isActive: boolean;
@@ -51,7 +57,21 @@ type EditState = {
   isActive: boolean;
   displayOrder: string;
   paymentProviderPriceId: string;
+  maxProducts: string;
+  maxCategories: string;
+  staffAccounts: string;
+  whatsappOrdering: boolean;
+  analytics: boolean;
+  customBranding: boolean;
+  customerDb: boolean;
 };
+
+function parseLimit(raw: string): number | null {
+  const value = raw.trim().toLowerCase();
+  if (!value || value === "illimité" || value === "unlimited") return null;
+  const n = Number(value);
+  return Number.isInteger(n) && n >= 0 ? n : null;
+}
 
 function toEditState(plan: Plan): EditState {
   return {
@@ -66,6 +86,13 @@ function toEditState(plan: Plan): EditState {
     isActive: plan.isActive,
     displayOrder: String(plan.displayOrder),
     paymentProviderPriceId: plan.paymentProviderPriceId ?? "",
+    maxProducts: plan.maxProducts == null ? "" : String(plan.maxProducts),
+    maxCategories: plan.maxCategories == null ? "" : String(plan.maxCategories),
+    staffAccounts: String(plan.staffAccounts),
+    whatsappOrdering: plan.whatsappOrdering,
+    analytics: plan.analytics,
+    customBranding: plan.customBranding,
+    customerDb: plan.customerDb,
   };
 }
 
@@ -76,6 +103,14 @@ export default function AdminPricingPage() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [edit, setEdit] = useState<EditState | null>(null);
   const [saving, setSaving] = useState(false);
+  const [creating, setCreating] = useState(false);
+  const [createOpen, setCreateOpen] = useState(false);
+  const [createForm, setCreateForm] = useState({
+    name: "",
+    slug: "",
+    price: "0",
+    featuresText: "",
+  });
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
@@ -150,6 +185,13 @@ export default function AdminPricingPage() {
           displayOrder: Number(edit.displayOrder) || 0,
           paymentProviderPriceId: edit.paymentProviderPriceId.trim() || null,
           paymentProvider: edit.paymentProviderPriceId.trim() ? "stripe" : null,
+          maxProducts: parseLimit(edit.maxProducts),
+          maxCategories: parseLimit(edit.maxCategories),
+          staffAccounts: Math.max(1, Number(edit.staffAccounts) || 1),
+          whatsappOrdering: edit.whatsappOrdering,
+          analytics: edit.analytics,
+          customBranding: edit.customBranding,
+          customerDb: edit.customerDb,
         }),
       });
       const result = (await res.json()) as { error?: string; notice?: string };
@@ -167,29 +209,63 @@ export default function AdminPricingPage() {
     }
   }
 
+  async function createPlan() {
+    setCreating(true);
+    setError(null);
+    try {
+      const price = Number(createForm.price.replace(",", "."));
+      const res = await fetch("/api/admin/pricing", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: createForm.name.trim(),
+          slug: createForm.slug.trim().toLowerCase(),
+          price: Number.isNaN(price) ? 0 : price,
+          currency: "MAD",
+          billingInterval: "month",
+          features: createForm.featuresText.split("\n").map((line) => line.trim()).filter(Boolean),
+          isActive: true,
+        }),
+      });
+      const result = (await res.json()) as { error?: string };
+      if (!res.ok) {
+        setError(result.error || "Création impossible.");
+        return;
+      }
+      toast.success("Plan créé. Les abonnements existants ne sont pas affectés.");
+      setCreateOpen(false);
+      setCreateForm({ name: "", slug: "", price: "0", featuresText: "" });
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Une erreur est survenue.");
+    } finally {
+      setCreating(false);
+    }
+  }
+
   return (
-    <div className="min-h-screen bg-[#F8FAFC] dark:bg-slate-950">
-      <header className="bg-[#0F172A] px-5 py-4 text-white sm:px-8">
+    <div className="min-h-screen bg-background">
+      <header className="bg-sidebar px-5 py-4 text-white sm:px-8">
         <div className="mx-auto flex max-w-[1400px] items-center gap-3">
           <LogoMark className="h-8 w-8" />
           <span className="font-semibold">
-            MenuFlow <span className="text-slate-400">Admin</span>
+            MenuFlow <span className="text-muted">Admin</span>
           </span>
           <div className="ml-auto flex items-center gap-2">
             <Link href="/admin/content">
-              <Button variant="ghost" className="text-slate-300 hover:bg-white/10 hover:text-white">
+              <Button variant="ghost" className="text-disabled hover:bg-card/10 hover:text-white">
                 Contenu
               </Button>
             </Link>
             <Link href="/admin">
-              <Button variant="ghost" className="text-slate-300 hover:bg-white/10 hover:text-white">
+              <Button variant="ghost" className="text-disabled hover:bg-card/10 hover:text-white">
                 <ArrowLeft className="h-4 w-4" />
                 Admin
               </Button>
             </Link>
             <Button
               variant="ghost"
-              className="text-slate-300 hover:bg-white/10 hover:text-white"
+              className="text-disabled hover:bg-card/10 hover:text-white"
               onClick={() => void logout()}
             >
               <LogOut className="h-4 w-4" />
@@ -201,19 +277,58 @@ export default function AdminPricingPage() {
 
       <main className="mx-auto max-w-[1100px] space-y-5 p-5 sm:p-8">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
+          <h1 className="text-2xl font-bold tracking-tight text-heading">
             Gestion des tarifs
           </h1>
-          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-            Une seule source de vérité : les modifications s&apos;appliquent immédiatement à
-            l&apos;abonnement, au checkout et au tableau de bord.
+          <p className="mt-1 text-sm text-muted">
+            Une seule source de vérité : les modifications s&apos;appliquent immédiatement au
+            catalogue. Les abonnements déjà actifs conservent leur tarif contractuel.
           </p>
         </div>
+
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" onClick={() => setCreateOpen((open) => !open)}>
+            {createOpen ? "Fermer" : "Créer un plan"}
+          </Button>
+          <Link href="/admin/subscriptions" className="inline-flex h-10 items-center text-sm font-medium text-primary hover:underline">
+            Voir les abonnements
+          </Link>
+        </div>
+
+        {createOpen ? (
+          <Section title="Nouveau plan">
+            <div className="grid gap-3 sm:grid-cols-2">
+              <label className="text-sm">
+                Nom
+                <Input value={createForm.name} onChange={(e) => setCreateForm({ ...createForm, name: e.target.value })} />
+              </label>
+              <label className="text-sm">
+                Slug
+                <Input value={createForm.slug} onChange={(e) => setCreateForm({ ...createForm, slug: e.target.value })} />
+              </label>
+              <label className="text-sm">
+                Prix (MAD / mois)
+                <Input type="number" min={0} value={createForm.price} onChange={(e) => setCreateForm({ ...createForm, price: e.target.value })} />
+              </label>
+              <label className="text-sm sm:col-span-2">
+                Fonctionnalités (une par ligne)
+                <textarea
+                  className="mt-1 min-h-[80px] w-full rounded-token border border-line bg-card px-3 py-2 text-sm"
+                  value={createForm.featuresText}
+                  onChange={(e) => setCreateForm({ ...createForm, featuresText: e.target.value })}
+                />
+              </label>
+            </div>
+            <Button className="mt-3" loading={creating} onClick={() => void createPlan()}>
+              Enregistrer le plan
+            </Button>
+          </Section>
+        ) : null}
 
         {!plans ? (
           <div className="space-y-4">
             {[0, 1, 2].map((i) => (
-              <Skeleton key={i} className="h-40 rounded-2xl" />
+              <Skeleton key={i} className="h-40 rounded-card" />
             ))}
           </div>
         ) : (
@@ -223,31 +338,31 @@ export default function AdminPricingPage() {
               return (
                 <article
                   key={plan.id}
-                  className="rounded-2xl border border-slate-200 bg-white p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] dark:border-slate-800 dark:bg-slate-900"
+                  className="rounded-card border border-line bg-card p-5 shadow-[0_1px_2px_rgba(15,23,42,0.04)]"
                 >
                   {!isEditing || !edit ? (
                     <div className="flex flex-wrap items-start justify-between gap-4">
                       <div>
                         <div className="flex items-center gap-2">
-                          <h2 className="text-lg font-bold text-slate-900 dark:text-white">{plan.name}</h2>
+                          <h2 className="text-lg font-bold text-heading">{plan.name}</h2>
                           {!plan.isActive ? (
-                            <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-500">
+                            <span className="rounded-full bg-surface px-2 py-0.5 text-xs text-muted">
                               Inactif
                             </span>
                           ) : null}
                         </div>
-                        <p className="mt-1 text-sm text-slate-500">
+                        <p className="mt-1 text-sm text-muted">
                           Prix :{" "}
-                          <span className="font-medium text-slate-800 dark:text-slate-200">
+                          <span className="font-medium text-heading">
                             {formatPrice(plan.price, plan.currency)}
                           </span>
                         </p>
-                        <p className="text-sm text-slate-500">
+                        <p className="text-sm text-muted">
                           Facturation : {billingIntervalLabel(plan.billingInterval)} · Slug :{" "}
                           {plan.slug}
                         </p>
                         {plan.features.length ? (
-                          <ul className="mt-3 list-inside list-disc text-sm text-slate-600 dark:text-slate-300">
+                          <ul className="mt-3 list-inside list-disc text-sm text-secondary-text">
                             {plan.features.slice(0, 4).map((f) => (
                               <li key={f}>{f}</li>
                             ))}
@@ -263,7 +378,7 @@ export default function AdminPricingPage() {
                     <div className="space-y-4">
                       <div className="grid gap-3 sm:grid-cols-2">
                         <label className="block text-sm">
-                          <span className="mb-1 block font-medium text-slate-700 dark:text-slate-200">
+                          <span className="mb-1 block font-medium text-secondary-text">
                             Nom du plan
                           </span>
                           <Input
@@ -272,7 +387,7 @@ export default function AdminPricingPage() {
                           />
                         </label>
                         <label className="block text-sm">
-                          <span className="mb-1 block font-medium text-slate-700 dark:text-slate-200">
+                          <span className="mb-1 block font-medium text-secondary-text">
                             Slug
                           </span>
                           <Input
@@ -281,7 +396,7 @@ export default function AdminPricingPage() {
                           />
                         </label>
                         <label className="block text-sm">
-                          <span className="mb-1 block font-medium text-slate-700 dark:text-slate-200">
+                          <span className="mb-1 block font-medium text-secondary-text">
                             Prix
                           </span>
                           <Input
@@ -293,11 +408,11 @@ export default function AdminPricingPage() {
                           />
                         </label>
                         <label className="block text-sm">
-                          <span className="mb-1 block font-medium text-slate-700 dark:text-slate-200">
+                          <span className="mb-1 block font-medium text-secondary-text">
                             Devise ({currencyDisplay(edit.currency)})
                           </span>
                           <select
-                            className="flex h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm dark:border-slate-700 dark:bg-slate-950"
+                            className="flex h-10 w-full rounded-token border border-line bg-card px-3 text-sm"
                             value={edit.currency}
                             onChange={(e) => setEdit({ ...edit, currency: e.target.value })}
                           >
@@ -307,11 +422,11 @@ export default function AdminPricingPage() {
                           </select>
                         </label>
                         <label className="block text-sm">
-                          <span className="mb-1 block font-medium text-slate-700 dark:text-slate-200">
+                          <span className="mb-1 block font-medium text-secondary-text">
                             Intervalle de facturation
                           </span>
                           <select
-                            className="flex h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm dark:border-slate-700 dark:bg-slate-950"
+                            className="flex h-10 w-full rounded-token border border-line bg-card px-3 text-sm"
                             value={edit.billingInterval}
                             onChange={(e) => setEdit({ ...edit, billingInterval: e.target.value })}
                           >
@@ -320,7 +435,7 @@ export default function AdminPricingPage() {
                           </select>
                         </label>
                         <label className="block text-sm">
-                          <span className="mb-1 block font-medium text-slate-700 dark:text-slate-200">
+                          <span className="mb-1 block font-medium text-secondary-text">
                             Ordre d&apos;affichage
                           </span>
                           <Input
@@ -332,7 +447,7 @@ export default function AdminPricingPage() {
                       </div>
 
                       <label className="block text-sm">
-                        <span className="mb-1 block font-medium text-slate-700 dark:text-slate-200">
+                        <span className="mb-1 block font-medium text-secondary-text">
                           Accroche
                         </span>
                         <Input
@@ -342,29 +457,63 @@ export default function AdminPricingPage() {
                       </label>
 
                       <label className="block text-sm">
-                        <span className="mb-1 block font-medium text-slate-700 dark:text-slate-200">
+                        <span className="mb-1 block font-medium text-secondary-text">
                           Description
                         </span>
                         <textarea
-                          className="min-h-[72px] w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950"
+                          className="min-h-[72px] w-full rounded-token border border-line bg-card px-3 py-2 text-sm"
                           value={edit.description}
                           onChange={(e) => setEdit({ ...edit, description: e.target.value })}
                         />
                       </label>
 
                       <label className="block text-sm">
-                        <span className="mb-1 block font-medium text-slate-700 dark:text-slate-200">
+                        <span className="mb-1 block font-medium text-secondary-text">
                           Fonctionnalités (une par ligne)
                         </span>
                         <textarea
-                          className="min-h-[120px] w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-950"
+                          className="min-h-[120px] w-full rounded-token border border-line bg-card px-3 py-2 text-sm"
                           value={edit.featuresText}
                           onChange={(e) => setEdit({ ...edit, featuresText: e.target.value })}
                         />
                       </label>
 
+                      <div className="grid gap-3 sm:grid-cols-3">
+                        <label className="text-sm">
+                          Produits max (vide = illimité)
+                          <Input value={edit.maxProducts} onChange={(e) => setEdit({ ...edit, maxProducts: e.target.value })} />
+                        </label>
+                        <label className="text-sm">
+                          Catégories max
+                          <Input value={edit.maxCategories} onChange={(e) => setEdit({ ...edit, maxCategories: e.target.value })} />
+                        </label>
+                        <label className="text-sm">
+                          Comptes équipe
+                          <Input value={edit.staffAccounts} onChange={(e) => setEdit({ ...edit, staffAccounts: e.target.value })} />
+                        </label>
+                      </div>
+
+                      <div className="grid gap-2 sm:grid-cols-2">
+                        {[
+                          ["whatsappOrdering", "Commandes WhatsApp"],
+                          ["analytics", "Analytics"],
+                          ["customBranding", "Branding personnalisé"],
+                          ["customerDb", "Base clients"],
+                        ].map(([key, label]) => (
+                          <label key={key} className="flex items-center gap-2 text-sm text-secondary-text">
+                            <input
+                              type="checkbox"
+                              checked={Boolean(edit[key as keyof EditState])}
+                              onChange={(e) => setEdit({ ...edit, [key]: e.target.checked })}
+                              className="h-4 w-4 rounded border-line-hover"
+                            />
+                            {label}
+                          </label>
+                        ))}
+                      </div>
+
                       <label className="block text-sm">
-                        <span className="mb-1 block font-medium text-slate-700 dark:text-slate-200">
+                        <span className="mb-1 block font-medium text-secondary-text">
                           ID prix prestataire (Stripe, optionnel)
                         </span>
                         <Input
@@ -376,18 +525,18 @@ export default function AdminPricingPage() {
                         />
                       </label>
 
-                      <label className="flex items-center gap-2 text-sm text-slate-700 dark:text-slate-200">
+                      <label className="flex items-center gap-2 text-sm text-secondary-text">
                         <input
                           type="checkbox"
                           checked={edit.isActive}
                           onChange={(e) => setEdit({ ...edit, isActive: e.target.checked })}
-                          className="h-4 w-4 rounded border-slate-300"
+                          className="h-4 w-4 rounded border-line-hover"
                         />
                         Plan actif (visible publiquement)
                       </label>
 
                       {error ? (
-                        <p className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+                        <p className="rounded-token border border-danger/30 bg-danger-bg px-3 py-2 text-sm text-danger">
                           {error}
                         </p>
                       ) : null}
@@ -412,23 +561,23 @@ export default function AdminPricingPage() {
 
         <Section title="Historique des modifications">
           {history.length === 0 ? (
-            <p className="text-sm text-slate-500">Aucune modification pour le moment.</p>
+            <p className="text-sm text-muted">Aucune modification pour le moment.</p>
           ) : (
             <ul className="space-y-3">
               {history.map((row) => (
                 <li
                   key={row.id}
-                  className="flex items-start gap-3 border-b border-slate-100 pb-3 text-sm last:border-0 dark:border-slate-800"
+                  className="flex items-start gap-3 border-b border-divider pb-3 text-sm last:border-0"
                 >
-                  <History className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
+                  <History className="mt-0.5 h-4 w-4 shrink-0 text-muted" />
                   <div>
-                    <p className="font-medium text-slate-800 dark:text-slate-100">
+                    <p className="font-medium text-heading">
                       {row.plan.name} ·{" "}
                       {row.oldPriceMinor != null && row.newPriceMinor != null
                         ? `${formatPrice(row.oldPriceMinor / 100)} → ${formatPrice(row.newPriceMinor / 100)}`
                         : "Mise à jour"}
                     </p>
-                    <p className="text-xs text-slate-400">
+                    <p className="text-xs text-muted">
                       {new Date(row.createdAt).toLocaleString("fr-FR")}
                       {row.adminUserId ? ` · admin ${row.adminUserId.slice(0, 8)}…` : ""}
                     </p>

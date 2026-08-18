@@ -7,8 +7,10 @@ import { toast } from "sonner";
 import { AuthShell } from "@/components/auth/auth-shell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { useT } from "@/components/content/content-provider";
 
 function ResetForm() {
+  const t = useT();
   const router = useRouter();
   const token = useSearchParams().get("token") ?? "";
   const [password, setPassword] = useState("");
@@ -18,10 +20,10 @@ function ResetForm() {
 
   if (!token) {
     return (
-      <div className="rounded-2xl bg-red-50 p-5 text-sm text-red-700 dark:bg-red-950/40 dark:text-red-300">
-        Lien de réinitialisation incomplet.{" "}
+      <div className="rounded-card bg-danger-bg p-5 text-sm text-danger">
+        {t("auth.resetPassword.incompleteLink")}{" "}
         <Link href="/forgot-password" className="font-medium underline">
-          Demander un nouveau lien
+          {t("auth.resetPassword.requestNew")}
         </Link>
       </div>
     );
@@ -30,8 +32,8 @@ function ResetForm() {
   async function onSubmit(event: React.FormEvent) {
     event.preventDefault();
     const nextErrors: Record<string, string> = {};
-    if (password.length < 8) nextErrors.password = "8 caractères minimum";
-    if (password !== confirmPassword) nextErrors.confirmPassword = "Les mots de passe ne correspondent pas";
+    if (password.length < 8) nextErrors.password = t("settings.errors.passwordMin");
+    if (password !== confirmPassword) nextErrors.confirmPassword = t("settings.errors.passwordMismatch");
     setErrors(nextErrors);
     if (Object.keys(nextErrors).length) return;
 
@@ -43,11 +45,11 @@ function ResetForm() {
         body: JSON.stringify({ token, password, confirmPassword }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Réinitialisation impossible.");
-      toast.success("Mot de passe mis à jour. Connectez-vous.");
+      if (!res.ok) throw new Error(data.error || t("auth.resetPassword.failed"));
+      toast.success(t("auth.resetPassword.success"));
       router.push("/login");
     } catch (error) {
-      setErrors({ form: error instanceof Error ? error.message : "Une erreur est survenue." });
+      setErrors({ form: error instanceof Error ? error.message : t("errors.generic") });
     } finally {
       setLoading(false);
     }
@@ -56,16 +58,16 @@ function ResetForm() {
   return (
     <form onSubmit={onSubmit} className="space-y-4" noValidate>
       <Input
-        label="Nouveau mot de passe"
+        label={t("settings.password.new")}
         type="password"
         autoComplete="new-password"
         value={password}
         onChange={(e) => setPassword(e.target.value)}
         error={errors.password}
-        hint="8 caractères minimum"
+        hint={t("settings.errors.passwordMin")}
       />
       <Input
-        label="Confirmer le mot de passe"
+        label={t("auth.resetPassword.confirmLabel")}
         type="password"
         autoComplete="new-password"
         value={confirmPassword}
@@ -73,25 +75,26 @@ function ResetForm() {
         error={errors.confirmPassword}
       />
       {errors.form ? (
-        <p role="alert" className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-950/40 dark:text-red-300">
+        <p role="alert" className="rounded-token bg-danger-bg px-3 py-2 text-sm text-danger">
           {errors.form}
         </p>
       ) : null}
       <Button type="submit" className="w-full" loading={loading}>
-        Réinitialiser mon mot de passe
+        {t("buttons.resetPassword")}
       </Button>
     </form>
   );
 }
 
-export default function ResetPasswordPage() {
+function ResetPasswordShell() {
+  const t = useT();
   return (
     <AuthShell
-      title="Nouveau mot de passe"
-      subtitle="Choisissez un mot de passe pour sécuriser votre compte."
+      title={t("auth.resetPassword.title")}
+      subtitle={t("auth.resetPassword.description")}
       footer={
-        <Link href="/login" className="font-medium text-[#E53935] hover:underline">
-          Retour à la connexion
+        <Link href="/login" className="font-medium text-primary hover:underline">
+          {t("auth.forgotPassword.backToLogin")}
         </Link>
       }
     >
@@ -100,4 +103,8 @@ export default function ResetPasswordPage() {
       </Suspense>
     </AuthShell>
   );
+}
+
+export default function ResetPasswordPage() {
+  return <ResetPasswordShell />;
 }

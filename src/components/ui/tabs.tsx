@@ -21,7 +21,7 @@ export function Tabs({
     return (
       <div
         role="tablist"
-        className={cn("flex flex-wrap gap-1 rounded-xl bg-slate-100 p-1 dark:bg-slate-800/80", className)}
+        className={cn("flex flex-wrap gap-1 rounded-token bg-surface p-1", className)}
       >
         {tabs.map((tab) => (
           <button
@@ -33,8 +33,8 @@ export function Tabs({
             className={cn(
               "rounded-lg px-3 py-1.5 text-sm font-medium transition-colors",
               value === tab.value
-                ? "bg-white text-[#E53935] shadow-sm dark:bg-slate-900"
-                : "text-slate-600 hover:text-slate-900 dark:text-slate-300 dark:hover:text-white",
+                ? "bg-card text-primary shadow-sm"
+                : "text-secondary-text hover:text-heading",
             )}
           >
             {tab.label}
@@ -48,7 +48,7 @@ export function Tabs({
   return (
     <div
       role="tablist"
-      className={cn("flex gap-1 overflow-x-auto border-b border-slate-200 dark:border-slate-800", className)}
+      className={cn("flex gap-1 overflow-x-auto border-b border-line", className)}
     >
       {tabs.map((tab) => (
         <button
@@ -60,8 +60,8 @@ export function Tabs({
           className={cn(
             "-mb-px flex shrink-0 items-center whitespace-nowrap border-b-2 px-3 py-2.5 text-sm font-medium transition-colors",
             value === tab.value
-              ? "border-[#E53935] text-[#E53935]"
-              : "border-transparent text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white",
+              ? "border-primary text-primary"
+              : "border-transparent text-muted hover:text-heading",
           )}
         >
           {tab.label}
@@ -77,7 +77,7 @@ function Count({ value, active }: { value: number; active: boolean }) {
     <span
       className={cn(
         "ml-1.5 rounded-full px-1.5 py-0.5 text-[11px] font-semibold",
-        active ? "bg-[#E53935] text-white" : "bg-slate-200 text-slate-600 dark:bg-slate-700 dark:text-slate-200",
+        active ? "bg-primary text-primary-fg" : "bg-surface-hover text-secondary-text",
       )}
     >
       {value}

@@ -1,39 +1,276 @@
 @import "tailwindcss";
 
+/**
+ * Dashboard design tokens.
+ *
+ * These are the compiled-in fallbacks. The active theme from the database is
+ * injected as a <style> block by the root layout and overrides them, so the
+ * dashboard restyles without a rebuild. Public restaurant menus deliberately do
+ * NOT read these tokens — they use their own per-restaurant branding.
+ */
 :root {
-  --background: #f8fafc;
-  --foreground: #0f172a;
-  --card: #ffffff;
-  --border: #e2e8f0;
-  --brand: #e53935;
-  --brand-dark: #c62828;
-  --muted: #64748b;
-  --navy: #0f172a;
+  /* brand */
+  --mf-primary: #e53935;
+  --mf-primary-hover: #c62828;
+  --mf-primary-active: #b71c1c;
+  --mf-primary-fg: #ffffff;
+  --mf-secondary: #0f172a;
+  --mf-accent: #2563eb;
+
+  /* surfaces */
+  --mf-bg: #f8fafc;
+  --mf-content-bg: #f8fafc;
+  --mf-surface: #f1f5f9;
+  --mf-surface-hover: #e2e8f0;
+  --mf-overlay: rgba(15, 23, 42, 0.5);
+
+  /* typography */
+  --mf-heading: #0f172a;
+  --mf-text: #1e293b;
+  --mf-text-secondary: #475569;
+  --mf-text-muted: #64748b;
+  --mf-text-disabled: #94a3b8;
+  --mf-link: #e53935;
+  --mf-link-hover: #c62828;
+
+  /* borders */
+  --mf-border: #e2e8f0;
+  --mf-border-hover: #cbd5e1;
+  --mf-divider: #f1f5f9;
+  --mf-focus-ring: #e53935;
+
+  /* buttons */
+  --mf-btn-primary-bg: #e53935;
+  --mf-btn-primary-hover: #c62828;
+  --mf-btn-primary-text: #ffffff;
+  --mf-btn-secondary-bg: #f1f5f9;
+  --mf-btn-secondary-hover: #e2e8f0;
+  --mf-btn-secondary-text: #0f172a;
+  --mf-btn-danger-bg: #dc2626;
+  --mf-btn-danger-hover: #b91c1c;
+  --mf-btn-danger-text: #ffffff;
+
+  /* forms */
+  --mf-input-bg: #ffffff;
+  --mf-input-text: #0f172a;
+  --mf-input-placeholder: #94a3b8;
+  --mf-input-border: #e2e8f0;
+  --mf-input-focus: #e53935;
+
+  /* cards */
+  --mf-card: #ffffff;
+  --mf-card-hover: #f8fafc;
+  --mf-card-border: #e2e8f0;
+  --mf-card-shadow: 0 1px 2px 0 rgba(15, 23, 42, 0.05);
+
+  /* sidebar */
+  --mf-sidebar-bg: #0f172a;
+  --mf-sidebar-text: #94a3b8;
+  --mf-sidebar-icon: #94a3b8;
+  --mf-sidebar-hover: rgba(255, 255, 255, 0.07);
+  --mf-sidebar-hover-text: #ffffff;
+  --mf-sidebar-active-bg: #e53935;
+  --mf-sidebar-active-text: #ffffff;
+  --mf-sidebar-active-icon: #ffffff;
+  --mf-sidebar-border: rgba(255, 255, 255, 0.1);
+
+  /* header */
+  --mf-header-bg: #ffffff;
+  --mf-header-text: #334155;
+  --mf-header-border: #e2e8f0;
+  --mf-header-icon: #64748b;
+  --mf-search-bg: #f8fafc;
+
+  /* status */
+  --mf-success: #059669;
+  --mf-success-bg: #ecfdf5;
+  --mf-warning: #d97706;
+  --mf-warning-bg: #fffbeb;
+  --mf-error: #dc2626;
+  --mf-error-bg: #fef2f2;
+  --mf-info: #2563eb;
+  --mf-info-bg: #eff6ff;
+  --mf-status-pending: #d97706;
+  --mf-status-processing: #2563eb;
+  --mf-status-completed: #059669;
+  --mf-status-cancelled: #dc2626;
+
+  /* charts */
+  --mf-chart-primary: #e53935;
+  --mf-chart-secondary: #2563eb;
+  --mf-chart-grid: #e5e7eb;
+  --mf-chart-axis: #94a3b8;
+  --mf-chart-tooltip-bg: #ffffff;
+  --mf-chart-tooltip-text: #111827;
+
+  /* shape */
+  --mf-radius: 12px;
+  --mf-card-radius: 16px;
+  --mf-btn-radius: 12px;
+  --mf-btn-height: 40px;
+  --mf-sidebar-width: 256px;
+
+  /* legacy aliases kept so older selectors stay in sync with the theme */
+  --brand: var(--mf-primary);
+  --brand-dark: var(--mf-primary-hover);
+  --navy: var(--mf-sidebar-bg);
+  --background: var(--mf-bg);
+  --foreground: var(--mf-text);
+  --card: var(--mf-card);
+  --border: var(--mf-border);
+  --muted: var(--mf-text-muted);
 }
 
 .dark {
-  --background: #020617;
-  --foreground: #f8fafc;
-  --card: #0f172a;
-  --border: #1e293b;
-  --muted: #94a3b8;
+  --mf-primary: #f05350;
+  --mf-primary-hover: #e53935;
+  --mf-primary-active: #c62828;
+  --mf-primary-fg: #ffffff;
+  --mf-secondary: #e2e8f0;
+  --mf-accent: #60a5fa;
+
+  --mf-bg: #020617;
+  --mf-content-bg: #020617;
+  --mf-surface: #0f172a;
+  --mf-surface-hover: #1e293b;
+  --mf-overlay: rgba(2, 6, 23, 0.7);
+
+  --mf-heading: #f8fafc;
+  --mf-text: #e2e8f0;
+  --mf-text-secondary: #cbd5e1;
+  --mf-text-muted: #94a3b8;
+  --mf-text-disabled: #64748b;
+  --mf-link: #f05350;
+  --mf-link-hover: #e53935;
+
+  --mf-border: #1e293b;
+  --mf-border-hover: #334155;
+  --mf-divider: #1e293b;
+  --mf-focus-ring: #f05350;
+
+  --mf-btn-primary-bg: #e53935;
+  --mf-btn-primary-hover: #f05350;
+  --mf-btn-primary-text: #ffffff;
+  --mf-btn-secondary-bg: #1e293b;
+  --mf-btn-secondary-hover: #334155;
+  --mf-btn-secondary-text: #f1f5f9;
+  --mf-btn-danger-bg: #dc2626;
+  --mf-btn-danger-hover: #ef4444;
+  --mf-btn-danger-text: #ffffff;
+
+  --mf-input-bg: #0f172a;
+  --mf-input-text: #f1f5f9;
+  --mf-input-placeholder: #64748b;
+  --mf-input-border: #1e293b;
+  --mf-input-focus: #f05350;
+
+  --mf-card: #0f172a;
+  --mf-card-hover: #1e293b;
+  --mf-card-border: #1e293b;
+  --mf-card-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.4);
+
+  --mf-sidebar-bg: #020617;
+  --mf-sidebar-text: #94a3b8;
+  --mf-sidebar-icon: #94a3b8;
+  --mf-sidebar-hover: rgba(255, 255, 255, 0.07);
+  --mf-sidebar-hover-text: #ffffff;
+  --mf-sidebar-active-bg: #e53935;
+  --mf-sidebar-active-text: #ffffff;
+  --mf-sidebar-active-icon: #ffffff;
+  --mf-sidebar-border: rgba(255, 255, 255, 0.1);
+
+  --mf-header-bg: #020617;
+  --mf-header-text: #e2e8f0;
+  --mf-header-border: #1e293b;
+  --mf-header-icon: #94a3b8;
+  --mf-search-bg: #0f172a;
+
+  --mf-success: #34d399;
+  --mf-success-bg: #052e24;
+  --mf-warning: #fbbf24;
+  --mf-warning-bg: #3a2606;
+  --mf-error: #f87171;
+  --mf-error-bg: #3b0a0a;
+  --mf-info: #60a5fa;
+  --mf-info-bg: #0b1f3f;
+  --mf-status-pending: #fbbf24;
+  --mf-status-processing: #60a5fa;
+  --mf-status-completed: #34d399;
+  --mf-status-cancelled: #f87171;
+
+  --mf-chart-primary: #f05350;
+  --mf-chart-secondary: #60a5fa;
+  --mf-chart-grid: #1e293b;
+  --mf-chart-axis: #64748b;
+  --mf-chart-tooltip-bg: #0f172a;
+  --mf-chart-tooltip-text: #f8fafc;
 }
 
+/**
+ * Token-backed Tailwind color utilities: bg-card, text-muted, border-line,
+ * bg-primary/10, ring-focus, etc. Components use these instead of literal
+ * palette classes so a theme change reaches every screen.
+ */
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --color-brand: var(--brand);
-  --font-sans: var(--font-inter);
+  --color-background: var(--mf-bg);
+  --color-foreground: var(--mf-text);
+  --color-surface: var(--mf-surface);
+  --color-surface-hover: var(--mf-surface-hover);
+  --color-card: var(--mf-card);
+  --color-card-hover: var(--mf-card-hover);
+  --color-line: var(--mf-border);
+  --color-line-hover: var(--mf-border-hover);
+  --color-divider: var(--mf-divider);
+
+  --color-primary: var(--mf-primary);
+  --color-primary-hover: var(--mf-primary-hover);
+  --color-primary-fg: var(--mf-primary-fg);
+  --color-brand: var(--mf-primary);
+  --color-accent: var(--mf-accent);
+
+  --color-heading: var(--mf-heading);
+  --color-body: var(--mf-text);
+  --color-secondary-text: var(--mf-text-secondary);
+  --color-muted: var(--mf-text-muted);
+  --color-disabled: var(--mf-text-disabled);
+  --color-link: var(--mf-link);
+
+  --color-success: var(--mf-success);
+  --color-success-bg: var(--mf-success-bg);
+  --color-warning: var(--mf-warning);
+  --color-warning-bg: var(--mf-warning-bg);
+  --color-danger: var(--mf-error);
+  --color-danger-bg: var(--mf-error-bg);
+  --color-info: var(--mf-info);
+  --color-info-bg: var(--mf-info-bg);
+
+  --color-sidebar: var(--mf-sidebar-bg);
+  --color-sidebar-fg: var(--mf-sidebar-text);
+  --color-sidebar-active: var(--mf-sidebar-active-bg);
+  --color-sidebar-active-fg: var(--mf-sidebar-active-text);
+  --color-header: var(--mf-header-bg);
+  --color-focus: var(--mf-focus-ring);
+
+  --radius-token: var(--mf-radius);
+  --radius-card: var(--mf-card-radius);
+  --radius-btn: var(--mf-btn-radius);
+
+  --font-sans: var(--font-inter), var(--font-arabic), ui-sans-serif, system-ui, sans-serif;
 }
 
 * {
-  border-color: var(--border);
+  border-color: var(--mf-border);
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  background: var(--mf-bg);
+  color: var(--mf-text);
+  font-family: var(--font-inter), var(--font-arabic), ui-sans-serif, system-ui, sans-serif;
+  accent-color: var(--mf-primary);
+}
+
+html[dir="rtl"] body {
+  font-family: var(--font-arabic), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
 }
 
 @media print {
@@ -60,9 +297,6 @@ body {
   height: 8px;
 }
 ::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
+  background: var(--mf-border-hover);
   border-radius: 999px;
-}
-.dark ::-webkit-scrollbar-thumb {
-  background: #334155;
 }

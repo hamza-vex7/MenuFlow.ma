@@ -2,9 +2,8 @@ import { NextRequest } from "next/server";
 import { prisma } from "@/lib/db/prisma";
 import { getUserRestaurant, requireUser } from "@/lib/auth/session";
 import { productSchema } from "@/lib/validations";
-import type { PlanKey } from "@/lib/constants";
 import { handleApiError, jsonError, jsonOk } from "@/lib/api";
-import { getSubscriptionPlanByKey } from "@/services/pricing";
+import { assertCanCreateProduct } from "@/services/entitlements";
 
 export async function GET(req: NextRequest) {
   try {
@@ -41,15 +40,7 @@ export async function POST(req: NextRequest) {
     });
     if (!category) return jsonError("Catégorie invalide.", 400);
 
-    const planKey = (restaurant.subscription?.plan ?? "FREE") as PlanKey;
-    const catalogPlan = await getSubscriptionPlanByKey(planKey);
-    const limit = catalogPlan?.maxProducts ?? null;
-    if (limit != null) {
-      const count = await prisma.product.count({ where: { restaurantId: restaurant.id } });
-      if (count >= limit) {
-        return jsonError("Limite de produits atteinte pour votre plan. Passez à Pro.", 403, "PLAN_LIMIT");
-      }
-    }
+    await assertCanCreateProduct(restaurant.id);
 
     const { additionalImages, extras, ...rest } = parsed.data;
     const product = await prisma.product.create({

@@ -1,12 +1,12 @@
 import { cn } from "@/lib/utils";
 
 const variants: Record<string, string> = {
-  default: "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200",
-  success: "bg-emerald-50 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300",
-  warning: "bg-amber-50 text-amber-700 dark:bg-amber-950 dark:text-amber-300",
-  danger: "bg-red-50 text-red-700 dark:bg-red-950 dark:text-red-300",
-  brand: "bg-red-50 text-[#E53935] dark:bg-red-950/50",
-  info: "bg-sky-50 text-sky-700 dark:bg-sky-950 dark:text-sky-300",
+  default: "bg-surface text-secondary-text",
+  success: "bg-success-bg text-success",
+  warning: "bg-warning-bg text-warning",
+  danger: "bg-danger-bg text-danger",
+  brand: "bg-primary/10 text-primary",
+  info: "bg-info-bg text-info",
 };
 
 export function Badge({

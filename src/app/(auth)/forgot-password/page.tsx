@@ -6,8 +6,10 @@ import { ArrowLeft, MailCheck } from "lucide-react";
 import { AuthShell } from "@/components/auth/auth-shell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { useT } from "@/components/content/content-provider";
 
 export default function ForgotPasswordPage() {
+  const t = useT();
   const [email, setEmail] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -16,7 +18,7 @@ export default function ForgotPasswordPage() {
   async function onSubmit(event: React.FormEvent) {
     event.preventDefault();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      setError("Email invalide");
+      setError(t("errors.invalidEmail"));
       return;
     }
     setError("");
@@ -28,10 +30,10 @@ export default function ForgotPasswordPage() {
         body: JSON.stringify({ email }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Envoi impossible.");
+      if (!res.ok) throw new Error(data.error || t("auth.forgotPassword.sendFailed"));
       setSent({ devUrl: data.devUrl });
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Une erreur est survenue.");
+      setError(err instanceof Error ? err.message : t("errors.generic"));
     } finally {
       setLoading(false);
     }
@@ -39,28 +41,27 @@ export default function ForgotPasswordPage() {
 
   return (
     <AuthShell
-      title="Mot de passe oublié"
-      subtitle="Nous vous envoyons un lien pour choisir un nouveau mot de passe."
+      title={t("auth.forgotPassword.title")}
+      subtitle={t("auth.forgotPassword.subtitle")}
       footer={
-        <Link href="/login" className="inline-flex items-center gap-1.5 font-medium text-[#E53935] hover:underline">
+        <Link href="/login" className="inline-flex items-center gap-1.5 font-medium text-primary hover:underline">
           <ArrowLeft className="h-4 w-4" />
-          Retour à la connexion
+          {t("auth.forgotPassword.backToLogin")}
         </Link>
       }
     >
       {sent ? (
-        <div className="rounded-2xl border border-slate-200 p-5 dark:border-slate-800">
-          <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 dark:bg-emerald-950/40">
+        <div className="rounded-card border border-line p-5">
+          <span className="flex h-11 w-11 items-center justify-center rounded-token bg-success-bg text-success">
             <MailCheck className="h-5 w-5" />
           </span>
-          <h3 className="mt-3 font-semibold text-slate-900 dark:text-white">Vérifiez votre boîte mail</h3>
-          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-            Si un compte existe pour <strong>{email}</strong>, un lien de réinitialisation valable 60 minutes vient
-            d&apos;être envoyé.
+          <h3 className="mt-3 font-semibold text-heading">{t("auth.forgotPassword.checkEmail")}</h3>
+          <p className="mt-1 text-sm text-muted">
+            {t("auth.forgotPassword.sentDescription", { email })}
           </p>
 
           {sent.devUrl ? (
-            <div className="mt-4 rounded-xl bg-amber-50 p-3 text-xs text-amber-800 dark:bg-amber-950/30 dark:text-amber-200">
+            <div className="mt-4 rounded-token bg-warning-bg p-3 text-xs text-amber-800">
               <p className="font-medium">Mode développement</p>
               <p className="mt-1">
                 Aucun service d&apos;email n&apos;est configuré (RESEND_API_KEY). Utilisez ce lien :
@@ -74,7 +75,7 @@ export default function ForgotPasswordPage() {
       ) : (
         <form onSubmit={onSubmit} className="space-y-4" noValidate>
           <Input
-            label="Email"
+            label={t("auth.login.email")}
             type="email"
             autoComplete="email"
             placeholder="vous@restaurant.ma"
@@ -83,7 +84,7 @@ export default function ForgotPasswordPage() {
             error={error}
           />
           <Button type="submit" className="w-full" loading={loading}>
-            Envoyer le lien
+            {t("buttons.sendLink")}
           </Button>
         </form>
       )}

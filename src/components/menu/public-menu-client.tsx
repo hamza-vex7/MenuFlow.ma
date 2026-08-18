@@ -13,9 +13,11 @@ import {
   UtensilsCrossed,
   X,
 } from "lucide-react";
-import { formatCurrency } from "@/lib/utils";
+import { formatCurrency as fmtCurrency } from "@/lib/utils";
 import { LogoMark } from "@/components/brand/logo";
-import { useT } from "@/components/content/content-provider";
+import { useLocale, useT } from "@/components/content/content-provider";
+import { usePlatform } from "@/components/platform/platform-provider";
+import { LanguageSwitcher } from "@/components/i18n/language-switcher";
 
 export type PublicExtra = { id: string; name: string; price: number };
 
@@ -101,6 +103,10 @@ export function PublicMenuClient({
   openStatus: OpenStatus;
 }) {
   const t = useT();
+  const { locale } = useLocale();
+  const { platform } = usePlatform();
+  const money = (amount: number) => fmtCurrency(amount, restaurant.currency, locale);
+  const publicMenu = platform?.publicMenu;
   const s = restaurant.theme === "dark" ? DARK : LIGHT;
   const brand = restaurant.primaryColor || "#E53935";
   const storageKey = `menuflow-cart-${restaurant.slug}`;
@@ -271,7 +277,7 @@ export function PublicMenuClient({
 
   async function submitOrder() {
     const errors: Record<string, string> = {};
-    if (!form.customerName.trim()) errors.customerName = "Votre nom est requis.";
+    if (!form.customerName.trim()) errors.customerName = t("publicMenu.customerNameRequired");
     if (!lines.length) errors.cart = t("publicMenu.cart.empty");
     setFormErrors(errors);
     if (Object.keys(errors).length) return;
@@ -283,6 +289,7 @@ export function PublicMenuClient({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           restaurantSlug: restaurant.slug,
+          locale,
           items: lines.map((line) => ({
             productId: line.product.id,
             quantity: line.quantity,
@@ -296,19 +303,19 @@ export function PublicMenuClient({
         }),
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Commande impossible pour le moment.");
+      if (!res.ok) throw new Error(data.error || t("errors.orderFailed"));
 
       setPlaced({ orderNumber: data.order.orderNumber, whatsappUrl: data.whatsappUrl });
       setCart({});
       if (data.whatsappUrl) window.open(data.whatsappUrl, "_blank", "noopener,noreferrer");
     } catch (error) {
-      setFormErrors({ form: error instanceof Error ? error.message : "Une erreur est survenue." });
+      setFormErrors({ form: error instanceof Error ? error.message : t("errors.generic") });
     } finally {
       setSending(false);
     }
   }
 
-  const categoryChips = [{ id: "all", name: "Tous" }, ...categories.map((c) => ({ id: c.id, name: c.name }))];
+  const categoryChips = [{ id: "all", name: t("general.all") }, ...categories.map((c) => ({ id: c.id, name: c.name }))];
 
   const detailUnitPrice = detail
     ? detail.price +
@@ -338,7 +345,7 @@ export function PublicMenuClient({
             ) : null}
             <h1 className="text-[26px] font-bold leading-tight text-white sm:text-3xl">{restaurant.name}</h1>
             <p className="mt-1 text-sm text-white/80">
-              {restaurant.description || "Bienvenue ! Découvrez notre menu"}
+              {restaurant.description || t("publicMenu.welcome")}
             </p>
 
             <div className="mt-3 flex flex-wrap items-center justify-center gap-2 text-xs">
@@ -348,7 +355,7 @@ export function PublicMenuClient({
                 }`}
               >
                 <span className="h-1.5 w-1.5 rounded-full bg-white" />
-                {openStatus.label}
+                {openStatus.isOpen ? t("publicMenu.open") : t("publicMenu.closed")}
               </span>
               {openStatus.schedule ? (
                 <span className="rounded-full bg-white/15 px-2.5 py-1 text-white/90">{openStatus.schedule}</span>
@@ -358,19 +365,24 @@ export function PublicMenuClient({
         </div>
 
         <div className="mx-auto -mt-6 max-w-2xl px-4">
-          <div className={`relative rounded-2xl border ${s.surface} shadow-lg`}>
-            <Search className={`pointer-events-none absolute left-4 top-1/2 h-[18px] w-[18px] -translate-y-1/2 ${s.faint}`} />
-            <input
-              type="search"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder={t("publicMenu.search.placeholder")}
-              aria-label={t("publicMenu.search.placeholder")}
-              className={`h-12 w-full rounded-2xl border-0 bg-transparent pl-11 pr-4 text-sm outline-none ${
-                restaurant.theme === "dark" ? "text-slate-100 placeholder:text-slate-500" : "text-slate-900 placeholder:text-slate-400"
-              }`}
-            />
+          <div className="mb-3 flex justify-end">
+            <LanguageSwitcher compact />
           </div>
+          {publicMenu?.allowSearch !== false ? (
+            <div className={`relative rounded-2xl border ${s.surface} shadow-lg`}>
+              <Search className={`pointer-events-none absolute start-4 top-1/2 h-[18px] w-[18px] -translate-y-1/2 ${s.faint}`} />
+              <input
+                type="search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder={t("publicMenu.search.placeholder")}
+                aria-label={t("publicMenu.search.placeholder")}
+                className={`h-12 w-full rounded-2xl border-0 bg-transparent ps-11 pe-4 text-sm outline-none ${
+                  restaurant.theme === "dark" ? "text-slate-100 placeholder:text-slate-500" : "text-slate-900 placeholder:text-slate-400"
+                }`}
+              />
+            </div>
+          ) : null}
         </div>
       </header>
 
@@ -418,21 +430,21 @@ export function PublicMenuClient({
                       <button
                         type="button"
                         onClick={() => openDetail(product)}
-                        className="min-w-0 flex-1 text-left"
+                        className="min-w-0 flex-1 text-start"
                       >
                         <div className="flex flex-wrap gap-1">
-                          {product.isPopular ? <Tag brand={brand}>Populaire</Tag> : null}
-                          {product.isNew ? <Tag brand={brand}>Nouveau</Tag> : null}
-                          {product.isVegetarian ? <Tag brand={brand}>Végé</Tag> : null}
-                          {product.isSpicy ? <Tag brand={brand}>Épicé</Tag> : null}
+                          {product.isPopular ? <Tag brand={brand}>{t("menu.flags.popular")}</Tag> : null}
+                          {product.isNew ? <Tag brand={brand}>{t("menu.flags.new")}</Tag> : null}
+                          {product.isVegetarian ? <Tag brand={brand}>{t("menu.flags.vegShort")}</Tag> : null}
+                          {product.isSpicy ? <Tag brand={brand}>{t("menu.flags.spicy")}</Tag> : null}
                         </div>
                         <h3 className="mt-1 font-semibold leading-snug">{product.name}</h3>
                         <p className={`mt-0.5 line-clamp-2 text-[13px] ${s.muted}`}>{product.description}</p>
-                        <p className="mt-1.5 font-bold" style={{ color: brand }}>
-                          {formatCurrency(product.price, restaurant.currency)}
+                        <p className="mt-1.5 font-bold" style={{ color: brand }} dir="ltr">
+                          {money(product.price)}
                         </p>
                         {!product.isAvailable ? (
-                          <p className={`mt-1 text-xs ${s.faint}`}>Indisponible aujourd&apos;hui</p>
+                          <p className={`mt-1 text-xs ${s.faint}`}>{t("publicMenu.unavailableToday")}</p>
                         ) : null}
                       </button>
 
@@ -458,8 +470,8 @@ export function PublicMenuClient({
                             onClick={() => (product.extras.length ? openDetail(product) : addToCart(product))}
                             aria-label={
                               product.extras.length
-                                ? `Choisir les options de ${product.name}`
-                                : `Ajouter ${product.name} au panier`
+                                ? t("publicMenu.chooseOptions", { name: product.name })
+                                : t("publicMenu.addProductToCart", { name: product.name })
                             }
                             className="absolute -bottom-1.5 -right-1.5 flex h-8 w-8 items-center justify-center rounded-full text-white shadow-md"
                             style={{ backgroundColor: brand }}
@@ -481,32 +493,34 @@ export function PublicMenuClient({
         ) : (
           <div className={`rounded-2xl border border-dashed p-10 text-center ${s.surface}`}>
             <Search className={`mx-auto mb-2 h-6 w-6 ${s.faint}`} />
-            <p className="font-medium">Aucun plat trouvé</p>
-            <p className={`mt-1 text-sm ${s.muted}`}>Essayez un autre mot-clé ou changez de catégorie.</p>
+            <p className="font-medium">{t("publicMenu.noDishes.title")}</p>
+            <p className={`mt-1 text-sm ${s.muted}`}>{t("publicMenu.noDishes.description")}</p>
           </div>
         )}
 
         <footer className={`border-t pt-5 text-center text-xs ${s.divide} ${s.faint}`}>
-          {restaurant.address || restaurant.city ? (
+          {publicMenu?.showAddress !== false && (restaurant.address || restaurant.city) ? (
             <p className="flex items-center justify-center gap-1.5">
               <MapPin className="h-3.5 w-3.5" />
               {[restaurant.address, restaurant.city].filter(Boolean).join(", ")}
             </p>
           ) : null}
-          {restaurant.phone ? (
+          {publicMenu?.showPhone !== false && restaurant.phone ? (
             <a href={`tel:${restaurant.phone}`} className="mt-1.5 flex items-center justify-center gap-1.5">
               <Phone className="h-3.5 w-3.5" />
               {restaurant.phone}
             </a>
           ) : null}
-          <p className="mt-3 inline-flex items-center justify-center gap-1.5">
-            <LogoMark className="h-4 w-4 rounded" />
-            {t("publicMenu.poweredBy")}
-          </p>
+          {publicMenu?.showPoweredBy !== false ? (
+            <p className="mt-3 inline-flex items-center justify-center gap-1.5">
+              <LogoMark className="h-4 w-4 rounded" />
+              {t("publicMenu.poweredBy")}
+            </p>
+          ) : null}
         </footer>
       </main>
 
-      {itemCount > 0 && !placed ? (
+      {itemCount > 0 && !placed && publicMenu?.allowCart !== false ? (
         <div className="fixed inset-x-0 bottom-0 z-30 p-4">
           <button
             type="button"
@@ -515,7 +529,7 @@ export function PublicMenuClient({
             style={{ backgroundColor: brand }}
           >
             <ShoppingBag className="h-5 w-5" />
-            Voir le panier ({itemCount}) · {formatCurrency(total, restaurant.currency)}
+            {t("publicMenu.viewCart", { count: itemCount, total: money(total) })}
           </button>
         </div>
       ) : null}
@@ -528,13 +542,13 @@ export function PublicMenuClient({
           ) : null}
           <h3 className="mt-4 text-xl font-bold">{detail.name}</h3>
           <p className={`mt-1 text-sm ${s.muted}`}>{detail.description}</p>
-          <p className="mt-3 text-lg font-bold" style={{ color: brand }}>
-            {formatCurrency(detail.price, restaurant.currency)}
+          <p className="mt-3 text-lg font-bold" style={{ color: brand }} dir="ltr">
+            {money(detail.price)}
           </p>
 
           {detail.extras.length ? (
             <fieldset className="mt-4">
-              <legend className="text-sm font-medium">Extras (optionnel)</legend>
+              <legend className="text-sm font-medium">{t("publicMenu.extrasOptional")}</legend>
               <ul className={`mt-2 divide-y rounded-2xl border ${s.surface} ${s.divide}`}>
                 {detail.extras.map((extra) => {
                   const checked = detailExtras.includes(extra.id);
@@ -553,8 +567,8 @@ export function PublicMenuClient({
                           style={{ accentColor: brand }}
                         />
                         <span className="min-w-0 flex-1 truncate text-sm">{extra.name}</span>
-                        <span className={`text-sm ${s.muted}`}>
-                          + {formatCurrency(extra.price, restaurant.currency)}
+                        <span className={`text-sm ${s.muted}`} dir="ltr">
+                          + {money(extra.price)}
                         </span>
                       </label>
                     </li>
@@ -565,25 +579,25 @@ export function PublicMenuClient({
           ) : null}
 
           <div className="mt-4 flex items-center gap-3">
-            <span className="text-sm font-medium">Quantité</span>
+            <span className="text-sm font-medium">{t("publicMenu.quantity")}</span>
             <div className={`flex items-center gap-1 rounded-xl border p-1 ${s.surface}`}>
-              <IconButton onClick={() => setDetailQty((q) => Math.max(1, q - 1))} label="Diminuer">
+              <IconButton onClick={() => setDetailQty((q) => Math.max(1, q - 1))} label={t("general.decrease")}>
                 <Minus className="h-4 w-4" />
               </IconButton>
               <span className="w-8 text-center text-sm font-semibold">{detailQty}</span>
-              <IconButton onClick={() => setDetailQty((q) => q + 1)} label="Augmenter">
+              <IconButton onClick={() => setDetailQty((q) => q + 1)} label={t("general.increase")}>
                 <Plus className="h-4 w-4" />
               </IconButton>
             </div>
           </div>
 
           <label className="mt-4 block">
-            <span className="text-sm font-medium">Note pour la cuisine (optionnel)</span>
+            <span className="text-sm font-medium">{t("publicMenu.kitchenNote")}</span>
             <textarea
               value={detailNote}
               onChange={(e) => setDetailNote(e.target.value)}
               rows={2}
-              placeholder="Sans oignons, bien cuit..."
+              placeholder={t("publicMenu.notePlaceholder")}
               className={`mt-1.5 w-full rounded-xl border px-3 py-2 text-sm outline-none ${s.input}`}
             />
           </label>
@@ -599,15 +613,17 @@ export function PublicMenuClient({
             style={{ backgroundColor: brand }}
           >
             {detail.isAvailable
-              ? `Ajouter au panier · ${formatCurrency(detailUnitPrice * detailQty, restaurant.currency)}`
-              : "Indisponible"}
+              ? t("publicMenu.addToCart", {
+                  total: money(detailUnitPrice * detailQty),
+                })
+              : t("menu.unavailable")}
           </button>
         </Sheet>
       ) : null}
 
       {cartOpen && !placed ? (
-        <Sheet onClose={() => setCartOpen(false)} theme={restaurant.theme} title={`Panier (${itemCount})`}>
-          <h3 className="text-lg font-bold">Votre commande</h3>
+        <Sheet onClose={() => setCartOpen(false)} theme={restaurant.theme} title={t("publicMenu.cartSheetTitle", { count: itemCount })}>
+          <h3 className="text-lg font-bold">{t("publicMenu.yourOrder")}</h3>
 
           <ul className={`mt-3 divide-y ${s.divide}`}>
             {lines.map((line) => (
@@ -620,27 +636,27 @@ export function PublicMenuClient({
                     </p>
                   ) : null}
                   {line.note ? <p className={`truncate text-xs italic ${s.faint}`}>{line.note}</p> : null}
-                  <p className={`text-xs ${s.muted}`}>
-                    {formatCurrency(line.unitPrice, restaurant.currency)} × {line.quantity}
+                  <p className={`text-xs ${s.muted}`} dir="ltr">
+                    {money(line.unitPrice)} × {line.quantity}
                   </p>
                 </div>
                 <div className={`flex items-center gap-1 rounded-xl border p-1 ${s.surface}`}>
                   <IconButton
                     onClick={() => changeLineQuantity(line.key, -1)}
-                    label={`Retirer un ${line.product.name}`}
+                    label={t("publicMenu.removeOne", { name: line.product.name })}
                   >
                     <Minus className="h-3.5 w-3.5" />
                   </IconButton>
                   <span className="w-6 text-center text-sm font-semibold">{line.quantity}</span>
                   <IconButton
                     onClick={() => changeLineQuantity(line.key, 1)}
-                    label={`Ajouter un ${line.product.name}`}
+                    label={t("publicMenu.addOne", { name: line.product.name })}
                   >
                     <Plus className="h-3.5 w-3.5" />
                   </IconButton>
                 </div>
-                <span className="w-20 shrink-0 text-right text-sm font-semibold">
-                  {formatCurrency(line.unitPrice * line.quantity, restaurant.currency)}
+                <span className="w-20 shrink-0 text-end text-sm font-semibold" dir="ltr">
+                  {money(line.unitPrice * line.quantity)}
                 </span>
               </li>
             ))}
@@ -648,40 +664,40 @@ export function PublicMenuClient({
 
           <div className={`mt-3 space-y-1.5 border-t pt-3 text-sm ${s.divide}`}>
             <div className="flex justify-between">
-              <span className={s.muted}>Sous-total</span>
-              <span>{formatCurrency(subtotal, restaurant.currency)}</span>
+              <span className={s.muted}>{t("publicMenu.subtotal")}</span>
+              <span dir="ltr">{money(subtotal)}</span>
             </div>
             {restaurant.taxRate > 0 ? (
               <div className="flex justify-between">
-                <span className={s.muted}>TVA ({restaurant.taxRate}%)</span>
-                <span>{formatCurrency(Math.round(subtotal * (restaurant.taxRate / 100) * 100) / 100, restaurant.currency)}</span>
+                <span className={s.muted}>{t("publicMenu.tax", { rate: restaurant.taxRate })}</span>
+                <span dir="ltr">{money(Math.round(subtotal * (restaurant.taxRate / 100) * 100) / 100)}</span>
               </div>
             ) : null}
             {restaurant.serviceCharge > 0 ? (
               <div className="flex justify-between">
-                <span className={s.muted}>Service ({restaurant.serviceCharge}%)</span>
-                <span>
-                  {formatCurrency(Math.round(subtotal * (restaurant.serviceCharge / 100) * 100) / 100, restaurant.currency)}
+                <span className={s.muted}>{t("publicMenu.service", { rate: restaurant.serviceCharge })}</span>
+                <span dir="ltr">
+                  {money(Math.round(subtotal * (restaurant.serviceCharge / 100) * 100) / 100)}
                 </span>
               </div>
             ) : null}
             <div className="flex justify-between pt-1.5 text-base font-bold">
-              <span>Total</span>
-              <span style={{ color: brand }}>{formatCurrency(total, restaurant.currency)}</span>
+              <span>{t("orders.total")}</span>
+              <span style={{ color: brand }} dir="ltr">{money(total)}</span>
             </div>
           </div>
 
           <div className="mt-5 space-y-3">
             <Field
-              label="Votre nom *"
+              label={t("publicMenu.customerName")}
               value={form.customerName}
               onChange={(value) => setForm({ ...form, customerName: value })}
               error={formErrors.customerName}
-              placeholder="Ahmed"
+              placeholder={t("publicMenu.namePlaceholder")}
               className={s.input}
             />
             <Field
-              label="Téléphone"
+              label={t("customers.phone")}
               value={form.customerPhone}
               onChange={(value) => setForm({ ...form, customerPhone: value })}
               placeholder="06 12 34 56 78"
@@ -689,19 +705,19 @@ export function PublicMenuClient({
               className={s.input}
             />
             <Field
-              label="Numéro de table"
+              label={t("publicMenu.tableNumber")}
               value={form.tableNumber}
               onChange={(value) => setForm({ ...form, tableNumber: value })}
               placeholder="4"
               className={s.input}
             />
             <label className="block">
-              <span className="text-sm font-medium">Note</span>
+              <span className="text-sm font-medium">{t("orders.note")}</span>
               <textarea
                 value={form.notes}
                 onChange={(e) => setForm({ ...form, notes: e.target.value })}
                 rows={2}
-                placeholder="Sans oignons"
+                placeholder={t("publicMenu.orderNotePlaceholder")}
                 className={`mt-1.5 w-full rounded-xl border px-3 py-2 text-sm outline-none ${s.input}`}
               />
             </label>
@@ -710,7 +726,7 @@ export function PublicMenuClient({
           {formErrors.form ? <p className="mt-3 text-sm text-[#E53935]">{formErrors.form}</p> : null}
           {!restaurant.whatsapp ? (
             <p className={`mt-3 text-xs ${s.muted}`}>
-              Ce restaurant n&apos;a pas encore configuré WhatsApp : votre commande sera enregistrée et affichée en cuisine.
+              {t("publicMenu.noWhatsapp")}
             </p>
           ) : null}
 
@@ -722,7 +738,7 @@ export function PublicMenuClient({
             style={{ backgroundColor: brand }}
           >
             {sending ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShoppingBag className="h-4 w-4" />}
-            {sending ? "Envoi en cours..." : t("buttons.whatsappOrder")}
+            {sending ? t("publicMenu.sending") : t("buttons.whatsappOrder")}
           </button>
         </Sheet>
       ) : null}
@@ -734,15 +750,17 @@ export function PublicMenuClient({
             setCartOpen(false);
           }}
           theme={restaurant.theme}
-          title="Commande envoyée"
+          title={t("publicMenu.orderSent.title")}
         >
           <div className="py-4 text-center">
             <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald-100 text-emerald-600">
               <Check className="h-7 w-7" />
             </span>
-            <h3 className="mt-4 text-xl font-bold">Commande enregistrée</h3>
+            <h3 className="mt-4 text-xl font-bold">{t("publicMenu.orderSent.heading")}</h3>
             <p className={`mt-1 text-sm ${s.muted}`}>
-              Votre commande <strong>#{placed.orderNumber.replace(/^MF-/, "")}</strong> a été transmise au restaurant.
+              {t("publicMenu.orderSent.description", {
+                orderNumber: placed.orderNumber.replace(/^MF-/, ""),
+              })}
             </p>
 
             {placed.whatsappUrl ? (
@@ -752,7 +770,7 @@ export function PublicMenuClient({
                 rel="noopener noreferrer"
                 className="mt-5 flex w-full items-center justify-center gap-2 rounded-2xl bg-emerald-600 px-5 py-3.5 font-semibold text-white"
               >
-                Ouvrir WhatsApp
+                {t("buttons.openWhatsapp")}
               </a>
             ) : null}
 
@@ -764,7 +782,7 @@ export function PublicMenuClient({
               }}
               className={`mt-2 w-full rounded-2xl border px-5 py-3 text-sm font-medium ${s.surface}`}
             >
-              Retour au menu
+              {t("buttons.backToMenu")}
             </button>
           </div>
         </Sheet>
@@ -784,6 +802,7 @@ function Sheet({
   theme: "light" | "dark";
   title: string;
 }) {
+  const t = useT();
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
       if (event.key === "Escape") onClose();
@@ -800,7 +819,7 @@ function Sheet({
 
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center">
-      <button type="button" aria-label="Fermer" className="absolute inset-0 bg-slate-950/60" onClick={onClose} />
+      <button type="button" aria-label={t("general.close")} className="absolute inset-0 bg-slate-950/60" onClick={onClose} />
       <div
         role="dialog"
         aria-modal="true"
@@ -810,7 +829,7 @@ function Sheet({
         <button
           type="button"
           onClick={onClose}
-          aria-label="Fermer"
+          aria-label={t("general.close")}
           className="absolute right-4 top-4 flex h-8 w-8 items-center justify-center rounded-full bg-slate-100 text-slate-500 dark:bg-slate-800"
         >
           <X className="h-4 w-4" />

@@ -3,6 +3,7 @@ import { z } from "zod";
 import { requireUser } from "@/lib/auth/session";
 import { handleApiError, jsonError, jsonOk } from "@/lib/api";
 import {
+  createSubscriptionPlan,
   getPricingChangeHistory,
   getSubscriptionPlans,
   updateSubscriptionPlan,
@@ -38,6 +39,7 @@ const updateSchema = z.object({
   billingInterval: z.string().optional(),
   features: z.array(z.string()).optional(),
   maxProducts: z.number().int().nullable().optional(),
+  maxCategories: z.number().int().nullable().optional(),
   whatsappOrdering: z.boolean().optional(),
   analytics: z.boolean().optional(),
   customBranding: z.boolean().optional(),
@@ -68,9 +70,29 @@ export async function PATCH(req: NextRequest) {
       plan: result.plan,
       stripePriceCleared: result.stripePriceCleared,
       notice: result.stripePriceCleared
-        ? "Prix mis à jour. L'ID prix du prestataire a été effacé pour éviter une facturation obsolète — synchronisez Stripe si besoin."
-        : "Plan mis à jour.",
+        ? "Prix catalogue mis à jour. Les abonnements existants conservent leur tarif contractuel. L'ID prestataire a été effacé."
+        : "Plan mis à jour. Les abonnements en cours conservent leur tarif actuel.",
     });
+  } catch (e) {
+    return handleApiError(e);
+  }
+}
+
+const createSchema = updateSchema.omit({ id: true }).extend({
+  name: z.string().min(1),
+  slug: z.string().min(1),
+});
+
+export async function POST(req: NextRequest) {
+  try {
+    const admin = await requireAdmin();
+    const parsed = createSchema.safeParse(await req.json());
+    if (!parsed.success) {
+      return jsonError(parsed.error.issues[0]?.message || "Données invalides.", 400);
+    }
+    const result = await createSubscriptionPlan(parsed.data, admin.id);
+    if (!result.ok) return jsonError(result.errors.join(" "), 400, "VALIDATION");
+    return jsonOk({ plan: result.plan }, { status: 201 });
   } catch (e) {
     return handleApiError(e);
   }

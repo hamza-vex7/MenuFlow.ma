@@ -104,7 +104,7 @@ export function RegisterForm() {
       />
 
       {errors.form ? (
-        <p role="alert" className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-950/40 dark:text-red-300">
+        <p role="alert" className="rounded-token bg-danger-bg px-3 py-2 text-sm text-danger">
           {errors.form}
         </p>
       ) : null}

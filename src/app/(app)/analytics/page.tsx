@@ -21,23 +21,27 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Section } from "@/components/ui/section";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs } from "@/components/ui/tabs";
+import { useT } from "@/components/content/content-provider";
 import { formatCurrency, formatNumber } from "@/lib/utils";
 import { rangeComparisonLabel } from "@/lib/ranges";
+import { UpgradeGate } from "@/components/billing/upgrade-gate";
 import type { AnalyticsData } from "@/types";
 
-const TABS = [
-  { value: "overview", label: "Vue d'ensemble" },
-  { value: "scans", label: "Scans" },
-  { value: "orders", label: "Commandes" },
-  { value: "products", label: "Produits" },
-  { value: "customers", label: "Clients" },
-];
+const TAB_KEYS = [
+  { value: "overview", key: "analytics.tabs.overview" },
+  { value: "scans", key: "analytics.tabs.scans" },
+  { value: "orders", key: "analytics.tabs.orders" },
+  { value: "products", key: "analytics.tabs.products" },
+  { value: "customers", key: "analytics.tabs.customers" },
+] as const;
 
 export default function AnalyticsPage() {
+  const t = useT();
   const [range, setRange] = useState("30d");
   const [tab, setTab] = useState("overview");
   const [data, setData] = useState<AnalyticsData | null>(null);
   const [currency, setCurrency] = useState("DH");
+  const [locked, setLocked] = useState(false);
   const [loading, setLoading] = useState(true);
 
   const load = useCallback(async (value: string, signal?: AbortSignal) => {
@@ -46,16 +50,21 @@ export default function AnalyticsPage() {
         fetch(`/api/analytics?view=analytics&range=${value}`, { signal }),
         fetch("/api/auth/me", { signal }),
       ]);
-      if (!analyticsRes.ok) throw new Error("Impossible de charger les statistiques.");
+      if (analyticsRes.status === 403) {
+        setLocked(true);
+        setLoading(false);
+        return;
+      }
+      if (!analyticsRes.ok) throw new Error(t("analytics.loadFailed"));
       setData((await analyticsRes.json()) as AnalyticsData);
       if (meRes.ok) setCurrency((await meRes.json()).restaurant?.currency ?? "DH");
       setLoading(false);
     } catch (error) {
       if (signal?.aborted) return;
       setLoading(false);
-      toast.error(error instanceof Error ? error.message : "Une erreur est survenue.");
+      toast.error(error instanceof Error ? error.message : t("errors.generic"));
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -73,21 +82,34 @@ export default function AnalyticsPage() {
   return (
     <div className="space-y-5">
       <PageHeader
-        title="Analytics"
-        subtitle="Comprenez comment vos clients utilisent votre menu."
+        title={t("analytics.title")}
+        subtitle={t("analytics.description")}
         actions={<RangePicker value={range} onChange={setRange} />}
       />
 
-      <Tabs tabs={TABS} value={tab} onChange={setTab} />
+      {locked ? (
+        <UpgradeGate
+          title="Analytics"
+          description="Disponible sur Pro. Passez à un plan supérieur pour voir vos statistiques avancées."
+          requiredPlan="Pro"
+        />
+      ) : (
+        <>
+
+      <Tabs
+        tabs={TAB_KEYS.map(({ value, key }) => ({ value, label: t(key) }))}
+        value={tab}
+        onChange={setTab}
+      />
 
       {loading && !data ? (
         <div className="space-y-5">
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             {[0, 1, 2, 3].map((i) => (
-              <Skeleton key={i} className="h-[122px] rounded-2xl" />
+              <Skeleton key={i} className="h-[122px] rounded-card" />
             ))}
           </div>
-          <Skeleton className="h-80 rounded-2xl" />
+          <Skeleton className="h-80 rounded-card" />
         </div>
       ) : !data ? null : (
         <>
@@ -95,7 +117,7 @@ export default function AnalyticsPage() {
             <div className="space-y-5">
               <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                 <StatsCard
-                  title="Total Scans"
+                  title={t("analytics.totalScans")}
                   value={data.metrics.scans.value}
                   change={data.metrics.scans.change}
                   changeLabel={comparison}
@@ -103,7 +125,7 @@ export default function AnalyticsPage() {
                   tone="red"
                 />
                 <StatsCard
-                  title="Vues du Menu"
+                  title={t("analytics.menuViews")}
                   value={data.metrics.menuViews.value}
                   change={data.metrics.menuViews.change}
                   changeLabel={comparison}
@@ -111,7 +133,7 @@ export default function AnalyticsPage() {
                   tone="slate"
                 />
                 <StatsCard
-                  title="Commandes"
+                  title={t("analytics.orders")}
                   value={data.metrics.orders.value}
                   change={data.metrics.orders.change}
                   changeLabel={comparison}
@@ -119,10 +141,10 @@ export default function AnalyticsPage() {
                   tone="green"
                 />
                 <StatsCard
-                  title="Taux de conversion"
+                  title={t("analytics.conversion")}
                   value={`${data.metrics.conversionRate.value}%`}
                   change={data.metrics.conversionRate.change}
-                  changeSuffix=" pts"
+                  changeSuffix={t("analytics.changePoints")}
                   changeLabel={comparison}
                   icon={TrendingUp}
                   tone="amber"
@@ -131,31 +153,36 @@ export default function AnalyticsPage() {
 
               <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                 <StatsCard
-                  title="Visiteurs uniques"
+                  title={t("analytics.uniqueVisitors")}
                   value={data.metrics.uniqueVisitors.value}
                   icon={Users}
                   tone="slate"
                 />
                 <StatsCard
-                  title="Chiffre d'affaires"
+                  title={t("analytics.revenue")}
                   value={formatCurrency(data.metrics.revenue.value, currency)}
                   icon={Wallet}
                   tone="green"
                 />
                 <StatsCard
-                  title="Panier moyen"
+                  title={t("analytics.averageOrder")}
                   value={formatCurrency(data.metrics.averageOrderValue.value, currency)}
                   icon={ShoppingBag}
                   tone="red"
                 />
-                <StatsCard title="Clients enregistrés" value={data.metrics.customers.value} icon={Users} tone="amber" />
+                <StatsCard
+                  title={t("analytics.registeredCustomers")}
+                  value={data.metrics.customers.value}
+                  icon={Users}
+                  tone="amber"
+                />
               </div>
 
               <div className="grid gap-5 lg:grid-cols-2">
-                <Section title="Aperçu des Scans">
+                <Section title={t("analytics.scansOverview")}>
                   {hasScans ? <AreaChart data={data.scansChart} height={260} /> : <NoData />}
                 </Section>
-                <Section title="Commandes par jour">
+                <Section title={t("analytics.ordersPerDay")}>
                   {hasOrders ? <BarChart data={data.ordersChart} height={260} /> : <NoData />}
                 </Section>
               </div>
@@ -163,10 +190,7 @@ export default function AnalyticsPage() {
           ) : null}
 
           {tab === "scans" ? (
-            <Section
-              title="Aperçu des Scans"
-              description="Scans de QR code et ouvertures de votre menu sur la période."
-            >
+            <Section title={t("analytics.scansOverview")} description={t("analytics.scansDescription")}>
               {hasScans ? <AreaChart data={data.scansChart} height={340} /> : <NoData />}
             </Section>
           ) : null}
@@ -174,60 +198,58 @@ export default function AnalyticsPage() {
           {tab === "orders" ? (
             <div className="space-y-5">
               <div className="grid gap-4 sm:grid-cols-3">
-                <StatsCard title="Commandes" value={data.metrics.orders.value} icon={ShoppingBag} tone="red" />
+                <StatsCard title={t("analytics.orders")} value={data.metrics.orders.value} icon={ShoppingBag} tone="red" />
                 <StatsCard
-                  title="Chiffre d'affaires"
+                  title={t("analytics.revenue")}
                   value={formatCurrency(data.metrics.revenue.value, currency)}
                   icon={Wallet}
                   tone="green"
                 />
                 <StatsCard
-                  title="Panier moyen"
+                  title={t("analytics.averageOrder")}
                   value={formatCurrency(data.metrics.averageOrderValue.value, currency)}
                   icon={TrendingUp}
                   tone="amber"
                 />
               </div>
-              <Section title="Commandes par jour">
+              <Section title={t("analytics.ordersPerDay")}>
                 {hasOrders ? <BarChart data={data.ordersChart} height={340} /> : <NoData />}
               </Section>
             </div>
           ) : null}
 
           {tab === "products" ? (
-            <Section title="Produits populaires" description="Classement par nombre de vues sur votre menu.">
+            <Section title={t("analytics.topProducts")} description={t("analytics.popularProductsDescription")}>
               {data.popularProducts.length ? (
                 <ul className="space-y-3">
                   {data.popularProducts.map((product, index) => {
                     const max = Math.max(...data.popularProducts.map((p) => p.views), 1);
                     return (
                       <li key={product.id} className="flex items-center gap-3">
-                        <span className="w-5 text-sm font-semibold text-slate-400">{index + 1}</span>
+                        <span className="w-5 text-sm font-semibold text-muted">{index + 1}</span>
                         {product.imageUrl ? (
                           // eslint-disable-next-line @next/next/no-img-element
-                          <img src={product.imageUrl} alt="" className="h-10 w-10 rounded-xl object-cover" />
+                          <img src={product.imageUrl} alt="" className="h-10 w-10 rounded-token object-cover" />
                         ) : (
-                          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-100 text-slate-400 dark:bg-slate-800">
+                          <span className="flex h-10 w-10 items-center justify-center rounded-token bg-surface text-muted">
                             <UtensilsCrossed className="h-4 w-4" />
                           </span>
                         )}
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center justify-between gap-2">
-                            <p className="truncate text-sm font-medium text-slate-900 dark:text-white">
-                              {product.name}
-                            </p>
-                            <span className="shrink-0 text-sm text-slate-500">
-                              {formatNumber(product.views)} vues
+                            <p className="truncate text-sm font-medium text-heading">{product.name}</p>
+                            <span className="shrink-0 text-sm text-muted">
+                              {t("analytics.viewsCount", { count: formatNumber(product.views) })}
                             </span>
                           </div>
-                          <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+                          <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-surface">
                             <div
-                              className="h-full rounded-full bg-[#E53935]"
+                              className="h-full rounded-full bg-primary"
                               style={{ width: `${Math.max(4, (product.views / max) * 100)}%` }}
                             />
                           </div>
                         </div>
-                        <span className="hidden shrink-0 text-sm font-semibold text-slate-900 sm:block dark:text-white">
+                        <span className="hidden shrink-0 text-sm font-semibold text-heading sm:block">
                           {formatCurrency(product.price, currency)}
                         </span>
                       </li>
@@ -243,19 +265,30 @@ export default function AnalyticsPage() {
           {tab === "customers" ? (
             <div className="space-y-5">
               <div className="grid gap-4 sm:grid-cols-2">
-                <StatsCard title="Clients enregistrés" value={data.metrics.customers.value} icon={Users} tone="red" />
                 <StatsCard
-                  title="Visiteurs uniques"
+                  title={t("analytics.registeredCustomers")}
+                  value={data.metrics.customers.value}
+                  icon={Users}
+                  tone="red"
+                />
+                <StatsCard
+                  title={t("analytics.uniqueVisitors")}
                   value={data.metrics.uniqueVisitors.value}
                   icon={Eye}
                   tone="slate"
                 />
               </div>
-              <Section title="Nouveaux clients par jour">
-                {hasCustomers ? <BarChart data={data.customersChart} label="Clients" height={320} /> : <NoData />}
+              <Section title={t("analytics.newCustomersPerDay")}>
+                {hasCustomers ? (
+                  <BarChart data={data.customersChart} label={t("analytics.customers")} height={320} />
+                ) : (
+                  <NoData />
+                )}
               </Section>
             </div>
           ) : null}
+        </>
+      )}
         </>
       )}
     </div>
@@ -263,11 +296,12 @@ export default function AnalyticsPage() {
 }
 
 function NoData() {
+  const t = useT();
   return (
     <EmptyState
       icon={BarChart3}
-      title="Pas encore de données"
-      description="Les statistiques apparaissent dès que vos clients consultent votre menu."
+      title={t("analytics.noData.title")}
+      description={t("analytics.noData.description")}
       className="border-0"
     />
   );

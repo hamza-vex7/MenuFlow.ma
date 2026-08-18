@@ -6,6 +6,7 @@ import type { SubscriptionPlan } from "@prisma/client";
  */
 export const PLAN_ORDER = ["FREE", "PRO", "BUSINESS"] as const;
 export type PlanKey = (typeof PLAN_ORDER)[number];
+export const PLAN_RANK: Record<PlanKey, number> = { FREE: 0, PRO: 1, BUSINESS: 2 };
 
 export function isPlanKey(value: string): value is PlanKey {
   return (PLAN_ORDER as readonly string[]).includes(value);
@@ -24,6 +25,7 @@ export const DEFAULT_PLAN_CATALOG: Record<
     billingInterval: string;
     features: string[];
     maxProducts: number | null;
+    maxCategories: number | null;
     whatsappOrdering: boolean;
     analytics: boolean;
     customBranding: boolean;
@@ -40,8 +42,9 @@ export const DEFAULT_PLAN_CATALOG: Record<
     priceMajor: 0,
     currency: "MAD",
     billingInterval: "month",
-    features: ["Menu digital", "QR code", "Personnalisation de base", "20 produits maximum"],
+    features: ["Menu digital", "QR code", "Personnalisation de base"],
     maxProducts: 20,
+    maxCategories: 5,
     whatsappOrdering: false,
     analytics: false,
     customBranding: false,
@@ -58,13 +61,14 @@ export const DEFAULT_PLAN_CATALOG: Record<
     currency: "MAD",
     billingInterval: "month",
     features: [
-      "Produits illimités",
+      "Tout le plan Free",
       "Commandes WhatsApp",
       "Analytics",
-      "Branding personnalisé",
       "Base clients",
+      "Branding personnalisé",
     ],
     maxProducts: null,
+    maxCategories: null,
     whatsappOrdering: true,
     analytics: true,
     customBranding: true,
@@ -87,11 +91,12 @@ export const DEFAULT_PLAN_CATALOG: Record<
       "Support prioritaire",
     ],
     maxProducts: null,
+    maxCategories: null,
     whatsappOrdering: true,
     analytics: true,
     customBranding: true,
     customerDb: true,
-    staffAccounts: 20,
+    staffAccounts: 10,
     displayOrder: 2,
   },
 };

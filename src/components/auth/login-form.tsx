@@ -88,22 +88,22 @@ export function LoginForm() {
       />
 
       <div className="flex items-center justify-between text-sm">
-        <label className="flex items-center gap-2 text-slate-600 dark:text-slate-300">
+        <label className="flex items-center gap-2 text-secondary-text">
           <input
             type="checkbox"
             checked={remember}
             onChange={(e) => setRemember(e.target.checked)}
-            className="h-4 w-4 rounded border-slate-300 accent-[#E53935]"
+            className="h-4 w-4 rounded border-line-hover accent-[#E53935]"
           />
           {t("auth.login.rememberMe")}
         </label>
-        <Link href="/forgot-password" className="font-medium text-[#E53935] hover:underline">
+        <Link href="/forgot-password" className="font-medium text-primary hover:underline">
           {t("auth.login.forgotPassword")}
         </Link>
       </div>
 
       {errors.form ? (
-        <p role="alert" className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-950/40 dark:text-red-300">
+        <p role="alert" className="rounded-token bg-danger-bg px-3 py-2 text-sm text-danger">
           {errors.form}
         </p>
       ) : null}

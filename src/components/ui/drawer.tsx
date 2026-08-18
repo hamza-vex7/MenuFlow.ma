@@ -33,16 +33,16 @@ export function Drawer({
       <button
         type="button"
         aria-label="Fermer le menu"
-        className="absolute inset-0 bg-slate-950/40"
+        className="absolute inset-0 bg-[var(--mf-overlay)]"
         onClick={onClose}
       />
       <aside
         className={cn(
-          "absolute top-0 flex h-full w-[280px] flex-col border-slate-200 bg-white shadow-xl dark:border-slate-800 dark:bg-slate-950",
+          "absolute top-0 flex h-full w-[280px] flex-col border-line bg-card shadow-xl",
           side === "left" ? "left-0 border-r" : "right-0 border-l",
         )}
       >
-        <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3 dark:border-slate-800">
+        <div className="flex items-center justify-between border-b border-divider px-4 py-3">
           <span className="font-semibold">{title}</span>
           <Button variant="ghost" size="icon" onClick={onClose}>
             <X className="h-4 w-4" />

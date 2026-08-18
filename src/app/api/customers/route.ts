@@ -2,12 +2,15 @@ import { NextRequest } from "next/server";
 import { prisma } from "@/lib/db/prisma";
 import { getUserRestaurant, requireUser } from "@/lib/auth/session";
 import { handleApiError, jsonError, jsonOk } from "@/lib/api";
+import { canUseFeature } from "@/services/entitlements";
 
 export async function GET(req: NextRequest) {
   try {
     const user = await requireUser();
     const restaurant = await getUserRestaurant(user.id);
     if (!restaurant) return jsonError("Restaurant introuvable.", 404);
+
+    await canUseFeature(restaurant.id, "feature.customers");
 
     const id = req.nextUrl.searchParams.get("id");
     if (id) {

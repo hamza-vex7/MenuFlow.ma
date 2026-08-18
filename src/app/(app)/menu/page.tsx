@@ -25,15 +25,49 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Switch } from "@/components/ui/switch";
 import { Tabs } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
+import { useT } from "@/components/content/content-provider";
+import { LOCALE_META, type Locale } from "@/lib/i18n-locales";
 import { formatCurrency } from "@/lib/utils";
 import type { Category, Product } from "@/types";
 
+const TRANSLATION_LOCALES = ["en", "ar", "darija"] as const satisfies readonly Locale[];
+type TranslationLocale = (typeof TRANSLATION_LOCALES)[number];
+
+type TranslationForm = { name: string; description: string };
+type TranslationsState = Record<TranslationLocale, TranslationForm>;
+
+const emptyTranslations = (): TranslationsState => ({
+  en: { name: "", description: "" },
+  ar: { name: "", description: "" },
+  darija: { name: "", description: "" },
+});
+
+function translationsToForm(
+  translations: { locale: string; name: string; description?: string | null }[],
+): TranslationsState {
+  const state = emptyTranslations();
+  for (const row of translations) {
+    if (row.locale === "en" || row.locale === "ar" || row.locale === "darija") {
+      state[row.locale] = { name: row.name, description: row.description ?? "" };
+    }
+  }
+  return state;
+}
+
+function formToTranslationPayload(form: TranslationsState) {
+  return TRANSLATION_LOCALES.filter((locale) => form[locale].name.trim()).map((locale) => ({
+    locale,
+    name: form[locale].name.trim(),
+    description: form[locale].description.trim() || null,
+  }));
+}
+
 const FLAGS = [
-  { key: "isPopular", label: "Populaire" },
-  { key: "isFeatured", label: "À la une" },
-  { key: "isVegetarian", label: "Végétarien" },
-  { key: "isSpicy", label: "Épicé" },
-  { key: "isNew", label: "Nouveau" },
+  { key: "isPopular", labelKey: "menu.flags.popular" },
+  { key: "isFeatured", labelKey: "menu.flags.featured" },
+  { key: "isVegetarian", labelKey: "menu.flags.vegetarian" },
+  { key: "isSpicy", labelKey: "menu.flags.spicy" },
+  { key: "isNew", labelKey: "menu.flags.new" },
 ] as const;
 
 type ExtraForm = { name: string; price: string };
@@ -75,11 +109,32 @@ async function api(url: string, method: string, body?: unknown) {
     body: body ? JSON.stringify(body) : undefined,
   });
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(data.error || "Une erreur est survenue.");
+  if (!res.ok) {
+    const error = new Error(data.error || "Une erreur est survenue.") as Error & { code?: string };
+    error.code = data.code;
+    throw error;
+  }
   return data;
 }
 
+function toastPlanOrError(error: unknown, fallback: string) {
+  const code = (error as { code?: string }).code;
+  if (code === "PLAN_LIMIT") {
+    toast.error(error instanceof Error ? error.message : fallback, {
+      action: {
+        label: "Upgrade Plan",
+        onClick: () => {
+          window.location.href = "/subscription";
+        },
+      },
+    });
+    return;
+  }
+  toast.error(error instanceof Error ? error.message : fallback);
+}
+
 export default function MenuPage() {
+  const t = useT();
   const [tab, setTab] = useState("categories");
   const [categories, setCategories] = useState<Category[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
@@ -97,6 +152,10 @@ export default function MenuPage() {
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [productForm, setProductForm] = useState<ProductForm>(emptyProduct);
   const [productErrors, setProductErrors] = useState<Record<string, string>>({});
+
+  const [categoryTranslations, setCategoryTranslations] = useState<TranslationsState>(emptyTranslations);
+  const [productTranslations, setProductTranslations] = useState<TranslationsState>(emptyTranslations);
+  const [translationTab, setTranslationTab] = useState<TranslationLocale>("en");
 
   const [pendingDelete, setPendingDelete] = useState<{ kind: "categories" | "products"; id: string; name: string } | null>(null);
   const [deleting, setDeleting] = useState(false);
@@ -125,7 +184,7 @@ export default function MenuPage() {
     void load();
   }, [load]);
 
-  function openCategory(category?: Category) {
+  async function openCategory(category?: Category) {
     setEditingCategory(category ?? null);
     setCategoryError("");
     setCategoryForm({
@@ -134,10 +193,21 @@ export default function MenuPage() {
       imageUrl: category?.imageUrl ?? null,
       isVisible: category?.isVisible ?? true,
     });
+    setCategoryTranslations(emptyTranslations());
+    setTranslationTab("en");
     setCategoryModal(true);
+
+    if (category) {
+      try {
+        const res = await api(`/api/categories/${category.id}/translations`, "GET");
+        setCategoryTranslations(translationsToForm(res.translations ?? []));
+      } catch {
+        toast.error("Impossible de charger les traductions.");
+      }
+    }
   }
 
-  function openProduct(product?: Product) {
+  async function openProduct(product?: Product) {
     setEditingProduct(product ?? null);
     setProductErrors({});
     setProductForm(
@@ -158,7 +228,18 @@ export default function MenuPage() {
           }
         : { ...emptyProduct, categoryId: categories[0]?.id ?? "" },
     );
+    setProductTranslations(emptyTranslations());
+    setTranslationTab("en");
     setProductModal(true);
+
+    if (product) {
+      try {
+        const res = await api(`/api/products/${product.id}/translations`, "GET");
+        setProductTranslations(translationsToForm(res.translations ?? []));
+      } catch {
+        toast.error("Impossible de charger les traductions.");
+      }
+    }
   }
 
   async function saveCategory() {
@@ -168,16 +249,21 @@ export default function MenuPage() {
     }
     setSaving(true);
     try {
-      await api(
+      const res = await api(
         editingCategory ? `/api/categories/${editingCategory.id}` : "/api/categories",
         editingCategory ? "PATCH" : "POST",
         { ...categoryForm, name: categoryForm.name.trim() },
       );
+      const categoryId = editingCategory?.id ?? res.category?.id;
+      const translationPayload = formToTranslationPayload(categoryTranslations);
+      if (categoryId && translationPayload.length) {
+        await api(`/api/categories/${categoryId}/translations`, "PUT", translationPayload);
+      }
       toast.success(editingCategory ? "Catégorie mise à jour" : "Catégorie créée");
       setCategoryModal(false);
       await load();
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Enregistrement impossible.");
+      toastPlanOrError(error, "Enregistrement impossible.");
     } finally {
       setSaving(false);
     }
@@ -202,16 +288,21 @@ export default function MenuPage() {
 
     setSaving(true);
     try {
-      await api(
+      const res = await api(
         editingProduct ? `/api/products/${editingProduct.id}` : "/api/products",
         editingProduct ? "PATCH" : "POST",
         { ...productForm, name: productForm.name.trim(), price, extras },
       );
+      const productId = editingProduct?.id ?? res.product?.id;
+      const translationPayload = formToTranslationPayload(productTranslations);
+      if (productId && translationPayload.length) {
+        await api(`/api/products/${productId}/translations`, "PUT", translationPayload);
+      }
       toast.success(editingProduct ? "Produit mis à jour" : "Produit ajouté");
       setProductModal(false);
       await load();
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Enregistrement impossible.");
+      toastPlanOrError(error, "Enregistrement impossible.");
     } finally {
       setSaving(false);
     }
@@ -236,7 +327,7 @@ export default function MenuPage() {
       toast.success("Produit dupliqué");
       await load();
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Duplication impossible.");
+      toastPlanOrError(error, "Duplication impossible.");
     }
   }
 
@@ -301,21 +392,21 @@ export default function MenuPage() {
   return (
     <div className="space-y-5">
       <PageHeader
-        title="Gestion du Menu"
-        subtitle="Organisez vos catégories et vos produits, puis publiez votre menu."
+        title={t("menu.manageTitle")}
+        subtitle={t("menu.manageDescription")}
         actions={
           <>
             {slug ? (
               <Link href={`/menu/${slug}`} target="_blank" rel="noopener noreferrer">
                 <Button variant="outline">
                   <Eye className="h-4 w-4" />
-                  Aperçu du menu
+                  {t("buttons.previewMenu")}
                 </Button>
               </Link>
             ) : null}
             <Button onClick={() => (tab === "categories" ? openCategory() : openProduct())}>
               <Plus className="h-4 w-4" />
-              {tab === "categories" ? "Ajouter une catégorie" : "Ajouter un produit"}
+              {tab === "categories" ? t("buttons.addCategory") : t("buttons.addProduct")}
             </Button>
           </>
         }
@@ -325,20 +416,20 @@ export default function MenuPage() {
         value={tab}
         onChange={setTab}
         tabs={[
-          { value: "categories", label: "Catégories", count: categories.length },
-          { value: "products", label: "Produits", count: products.length },
+          { value: "categories", label: t("menu.categories"), count: categories.length },
+          { value: "products", label: t("menu.products"), count: products.length },
         ]}
       />
 
       {loading ? (
         <div className="space-y-3">
           {[0, 1, 2, 3].map((i) => (
-            <Skeleton key={i} className="h-[76px] rounded-2xl" />
+            <Skeleton key={i} className="h-[76px] rounded-card" />
           ))}
         </div>
       ) : tab === "categories" ? (
         categories.length ? (
-          <ul className="divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-200 bg-white dark:divide-slate-800 dark:border-slate-800 dark:bg-slate-900">
+          <ul className="divide-y divide-divider overflow-hidden rounded-card border border-line bg-card">
             {categories.map((category, index) => (
               <li
                 key={category.id}
@@ -351,26 +442,26 @@ export default function MenuPage() {
                   if (dragIndex.current !== null) moveCategory(dragIndex.current, index);
                   dragIndex.current = null;
                 }}
-                className="flex items-center gap-3 px-4 py-3.5 transition-colors hover:bg-slate-50 dark:hover:bg-slate-800/50"
+                className="flex items-center gap-3 px-4 py-3.5 transition-colors hover:bg-card-hover"
               >
-                <span className="cursor-grab text-slate-300 active:cursor-grabbing dark:text-slate-600" aria-hidden>
+                <span className="cursor-grab text-disabled active:cursor-grabbing" aria-hidden>
                   <GripVertical className="h-4 w-4" />
                 </span>
 
                 {category.imageUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={category.imageUrl} alt={category.name} className="h-11 w-11 rounded-xl object-cover" />
+                  <img src={category.imageUrl} alt={category.name} className="h-11 w-11 rounded-token object-cover" />
                 ) : (
-                  <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-red-50 text-[#E53935] dark:bg-red-950/40">
+                  <span className="flex h-11 w-11 items-center justify-center rounded-token bg-danger-bg text-primary">
                     <UtensilsCrossed className="h-5 w-5" />
                   </span>
                 )}
 
                 <div className="min-w-0 flex-1">
-                  <p className="truncate font-semibold text-slate-900 dark:text-white">{category.name}</p>
-                  <p className="text-sm text-slate-500 dark:text-slate-400">
-                    {category._count?.products ?? 0} produits
-                    {category.isVisible ? "" : " · masquée"}
+                  <p className="truncate font-semibold text-heading">{category.name}</p>
+                  <p className="text-sm text-muted">
+                    {t("menu.productsCount", { count: category._count?.products ?? 0 })}
+                    {category.isVisible ? "" : ` · ${t("menu.hidden")}`}
                   </p>
                 </div>
 
@@ -391,7 +482,7 @@ export default function MenuPage() {
                     variant="ghost"
                     onClick={() => setPendingDelete({ kind: "categories", id: category.id, name: category.name })}
                     aria-label="Supprimer"
-                    className="text-[#E53935]"
+                    className="text-primary"
                   >
                     <Trash2 className="h-4 w-4" />
                   </Button>
@@ -401,7 +492,7 @@ export default function MenuPage() {
                       onClick={() => moveCategory(index, index - 1)}
                       disabled={index === 0}
                       aria-label="Monter la catégorie"
-                      className="px-1 text-[10px] text-slate-400 hover:text-slate-700 disabled:opacity-30 dark:hover:text-white"
+                      className="px-1 text-[10px] text-muted hover:text-secondary-text disabled:opacity-30"
                     >
                       ▲
                     </button>
@@ -410,7 +501,7 @@ export default function MenuPage() {
                       onClick={() => moveCategory(index, index + 1)}
                       disabled={index === categories.length - 1}
                       aria-label="Descendre la catégorie"
-                      className="px-1 text-[10px] text-slate-400 hover:text-slate-700 disabled:opacity-30 dark:hover:text-white"
+                      className="px-1 text-[10px] text-muted hover:text-secondary-text disabled:opacity-30"
                     >
                       ▼
                     </button>
@@ -422,9 +513,9 @@ export default function MenuPage() {
         ) : (
           <EmptyState
             icon={UtensilsCrossed}
-            title="Votre menu est vide."
-            description="Ajoutez votre première catégorie pour commencer à construire votre menu digital."
-            actionLabel="Ajouter une catégorie"
+            title={t("menu.empty.title")}
+            description={t("menu.empty.categoryDescription")}
+            actionLabel={t("buttons.addCategory")}
             onAction={() => openCategory()}
           />
         )
@@ -433,51 +524,51 @@ export default function MenuPage() {
           {products.map((product) => (
             <article
               key={product.id}
-              className="flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-[0_1px_2px_rgba(15,23,42,0.04)] dark:border-slate-800 dark:bg-slate-900"
+              className="flex flex-col overflow-hidden rounded-card border border-line bg-card shadow-[0_1px_2px_rgba(15,23,42,0.04)]"
             >
-              <div className="relative h-40 bg-slate-100 dark:bg-slate-800">
+              <div className="relative h-40 bg-surface">
                 {product.imageUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={product.imageUrl} alt={product.name} className="h-full w-full object-cover" />
                 ) : (
-                  <span className="flex h-full w-full items-center justify-center text-slate-400">
+                  <span className="flex h-full w-full items-center justify-center text-muted">
                     <UtensilsCrossed className="h-7 w-7" />
                   </span>
                 )}
                 <div className="absolute left-2 top-2 flex flex-wrap gap-1">
-                  {product.isPopular ? <Tag>Populaire</Tag> : null}
-                  {product.isNew ? <Tag>Nouveau</Tag> : null}
+                  {product.isPopular ? <Tag>{t("menu.flags.popular")}</Tag> : null}
+                  {product.isNew ? <Tag>{t("menu.flags.new")}</Tag> : null}
                 </div>
               </div>
 
               <div className="flex flex-1 flex-col p-4">
                 <div className="flex items-start justify-between gap-2">
-                  <h3 className="font-semibold text-slate-900 dark:text-white">{product.name}</h3>
-                  <span className="shrink-0 font-bold text-[#E53935]">
+                  <h3 className="font-semibold text-heading">{product.name}</h3>
+                  <span className="shrink-0 font-bold text-primary">
                     {formatCurrency(product.price, currency)}
                   </span>
                 </div>
-                <p className="mt-1 line-clamp-2 text-sm text-slate-500 dark:text-slate-400">
-                  {product.description || "Sans description"}
+                <p className="mt-1 line-clamp-2 text-sm text-muted">
+                  {product.description || t("menu.noDescription")}
                 </p>
-                <p className="mt-2 text-xs text-slate-400">{product.category?.name}</p>
+                <p className="mt-2 text-xs text-muted">{product.category?.name}</p>
 
                 <button
                   type="button"
                   onClick={() => void toggleProduct(product)}
                   className={`mt-3 self-start rounded-lg px-2 py-1 text-xs font-medium transition-colors ${
                     product.isAvailable
-                      ? "bg-emerald-50 text-emerald-700 hover:bg-emerald-100 dark:bg-emerald-950/40 dark:text-emerald-300"
-                      : "bg-slate-100 text-slate-500 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-400"
+                      ? "bg-success-bg text-success hover:bg-success-bg"
+                      : "bg-surface text-muted hover:bg-surface-hover"
                   }`}
                 >
-                  {product.isAvailable ? "Disponible" : "Indisponible"}
+                  {product.isAvailable ? t("menu.available") : t("menu.unavailable")}
                 </button>
 
-                <div className="mt-4 flex gap-2 border-t border-slate-100 pt-3 dark:border-slate-800">
+                <div className="mt-4 flex gap-2 border-t border-divider pt-3">
                   <Button variant="outline" size="sm" className="flex-1" onClick={() => openProduct(product)}>
                     <Pencil className="h-3.5 w-3.5" />
-                    Modifier
+                    {t("buttons.edit")}
                   </Button>
                   <Button
                     variant="ghost"
@@ -490,7 +581,7 @@ export default function MenuPage() {
                   <Button
                     variant="ghost"
                     size="sm"
-                    className="text-[#E53935]"
+                    className="text-primary"
                     onClick={() => setPendingDelete({ kind: "products", id: product.id, name: product.name })}
                     aria-label="Supprimer le produit"
                   >
@@ -504,13 +595,13 @@ export default function MenuPage() {
       ) : (
         <EmptyState
           branded
-          title="Aucun produit"
+          title={t("empty.products.title")}
           description={
             categories.length
-              ? "Ajoutez les plats de votre carte pour les afficher sur votre menu public."
-              : "Créez d'abord une catégorie, puis ajoutez vos produits."
+              ? t("menu.empty.productsWithCategories")
+              : t("menu.empty.productsNoCategories")
           }
-          actionLabel={categories.length ? "Ajouter un produit" : "Ajouter une catégorie"}
+          actionLabel={categories.length ? t("buttons.addProduct") : t("buttons.addCategory")}
           onAction={() => (categories.length ? openProduct() : openCategory())}
         />
       )}
@@ -545,6 +636,14 @@ export default function MenuPage() {
             label="Visible sur le menu public"
             checked={categoryForm.isVisible}
             onChange={(checked) => setCategoryForm({ ...categoryForm, isVisible: checked })}
+          />
+          <CatalogTranslationFields
+            title="Traductions"
+            hint="Le français reste la langue de base (champs ci-dessus). Ajoutez ici les autres langues."
+            tab={translationTab}
+            onTabChange={setTranslationTab}
+            form={categoryTranslations}
+            onChange={setCategoryTranslations}
           />
           <div className="flex justify-end gap-2">
             <Button variant="outline" onClick={() => setCategoryModal(false)} disabled={saving}>
@@ -618,7 +717,7 @@ export default function MenuPage() {
             {FLAGS.map((flag) => (
               <Switch
                 key={flag.key}
-                label={flag.label}
+                label={t(flag.labelKey)}
                 checked={productForm[flag.key]}
                 onChange={(checked) => setProductForm({ ...productForm, [flag.key]: checked })}
               />
@@ -628,8 +727,8 @@ export default function MenuPage() {
           <div className="sm:col-span-2">
             <div className="flex items-center justify-between gap-3">
               <div>
-                <p className="text-sm font-medium text-slate-700 dark:text-slate-200">Extras / suppléments</p>
-                <p className="text-xs text-slate-400">
+                <p className="text-sm font-medium text-secondary-text">Extras / suppléments</p>
+                <p className="text-xs text-muted">
                   Options que le client peut ajouter depuis le menu (fromage, sauce, portion…).
                 </p>
               </div>
@@ -689,7 +788,7 @@ export default function MenuPage() {
                         })
                       }
                       aria-label={`Retirer l'extra ${extra.name || index + 1}`}
-                      className="mb-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-slate-400 transition-colors hover:bg-red-50 hover:text-[#E53935] dark:hover:bg-red-950/40"
+                      className="mb-1 flex h-10 w-10 shrink-0 items-center justify-center rounded-token text-muted transition-colors hover:bg-danger-bg hover:text-primary"
                     >
                       <Trash2 className="h-4 w-4" />
                     </button>
@@ -699,9 +798,19 @@ export default function MenuPage() {
             ) : null}
 
             {productErrors.extras ? (
-              <p className="mt-2 text-xs text-red-600">{productErrors.extras}</p>
+              <p className="mt-2 text-xs text-danger">{productErrors.extras}</p>
             ) : null}
           </div>
+
+          <CatalogTranslationFields
+            className="sm:col-span-2"
+            title="Traductions"
+            hint="Le français reste la langue de base (champs ci-dessus). Ajoutez ici les autres langues."
+            tab={translationTab}
+            onTabChange={setTranslationTab}
+            form={productTranslations}
+            onChange={setProductTranslations}
+          />
 
           <div className="flex justify-end gap-2 sm:col-span-2">
             <Button variant="outline" onClick={() => setProductModal(false)} disabled={saving}>
@@ -734,8 +843,69 @@ export default function MenuPage() {
 
 function Tag({ children }: { children: React.ReactNode }) {
   return (
-    <span className="rounded-lg bg-white/95 px-2 py-0.5 text-[11px] font-semibold text-[#E53935] shadow-sm">
+    <span className="rounded-lg bg-card/95 px-2 py-0.5 text-[11px] font-semibold text-primary shadow-sm">
       {children}
     </span>
+  );
+}
+
+function CatalogTranslationFields({
+  title,
+  hint,
+  tab,
+  onTabChange,
+  form,
+  onChange,
+  className,
+}: {
+  title: string;
+  hint: string;
+  tab: TranslationLocale;
+  onTabChange: (locale: TranslationLocale) => void;
+  form: TranslationsState;
+  onChange: (next: TranslationsState) => void;
+  className?: string;
+}) {
+  const active = form[tab];
+
+  return (
+    <div className={className}>
+      <div className="mb-3">
+        <p className="text-sm font-medium text-secondary-text">{title}</p>
+        <p className="text-xs text-muted">{hint}</p>
+      </div>
+      <Tabs
+        variant="pill"
+        value={tab}
+        onChange={(value) => onTabChange(value as TranslationLocale)}
+        tabs={TRANSLATION_LOCALES.map((locale) => ({
+          value: locale,
+          label: LOCALE_META[locale].nativeName,
+        }))}
+      />
+      <div className="mt-3 space-y-3" dir={LOCALE_META[tab].direction}>
+        <Input
+          label={`Nom (${LOCALE_META[tab].nativeName})`}
+          placeholder={LOCALE_META[tab].nativeName}
+          value={active.name}
+          onChange={(e) =>
+            onChange({
+              ...form,
+              [tab]: { ...active, name: e.target.value },
+            })
+          }
+        />
+        <Textarea
+          label={`Description (${LOCALE_META[tab].nativeName})`}
+          value={active.description}
+          onChange={(e) =>
+            onChange({
+              ...form,
+              [tab]: { ...active, description: e.target.value },
+            })
+          }
+        />
+      </div>
+    </div>
   );
 }
